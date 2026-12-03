@@ -1,7 +1,7 @@
 # Stan implementacji
 
-2026-12-04; branch feature/component-communication. Baza b66861f (zadanie08, PR#5), zależne od przygotowanej integracji #4 (#1+#3); main/release bez zmian.
+2026-12-04; feature/internal-rpc-transport. Baza f87ab0e (PR#6), zależne PR#5 (08) i #4 (integracja #1+#3). Main/release niezmienione.
 
-09 przyrost1: obiektowe modele oddzielone od DTO, factory/codec JSON, klasy validatorów i wyjątków, runtime constants, scoped OperationClient i CommunicationManager. E2E klient→router→A→B→A→klient działa in-memory; trace/deadline/hop globalne. Doprecyzowano outbound vs konstrukcyjne dependencies. Npm run check przechodzi: 71 testów, typy, graf88/340, AST, build i przykład. Bez nowych platformowych importów Core. Przykład nie buduje ręcznie koperty.
+HTTP Node gotowy do review: dwa prawdziwe listenery loopback, te same handlery A/B i kontrakty co InMemory, ograniczone UTF-8/bytes/pending/deadline, walidacja odpowiedzi, cleanup i brak retry. Npm run check:75/75 testów, typy/build/lint/AST/graf core88/340/example. Sandbox default odmawiał listen EPERM; pełna weryfikacja zaliczona po dopuszczeniu lokalnych socketów. Brak usług zewnętrznych. Profil loopback nie stanowi produkcyjnej auth.
 
-Następny krok09: osobne przyrosty feature/internal-rpc-transport i feature/internal-websocket-transport z prawdziwymi loopback serwerami Node; brak produkcyjnej identity/TLS do czasu Security. Kryptografia i rozszerzony profil wire nie są zaimplementowane. Nie kontynuować Cloudflare (zachowany d843971), nie merge/deploy automatycznie.
+Następny09: osobny branch WS z dwukierunkowymi równoczesnymi requestami, pending/correlation/cleanup/heartbeat/backpressure i ograniczonym reconnect bez replay. Cloudflare wstrzymany; brak kryptografii, rozszerzeń wire, deploymentu lub merge main.

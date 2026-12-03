@@ -14,6 +14,9 @@
       ],
       "@adamantum/in-memory": [
         "./adapters/in-memory/src/index.ts"
+      ],
+      "@adamantum/node-rpc": [
+        "./adapters/node-rpc/src/index.ts"
       ]
     }
   },
@@ -21,7 +24,8 @@
     "core/**/*.ts",
     "adapters/in-memory/src/**/*.ts",
     "examples/minimal/src/**/*.ts",
-    "tests/types/**/*.ts"
+    "tests/types/**/*.ts",
+    "adapters/node-rpc/src/**/*.ts"
   ],
   "exclude": [
     "**/dist/**",
