@@ -13,12 +13,11 @@ export function minimalManifest() {
       access: 'public',
       signing: 'none',
       delivery: 'direct',
-      dataAccess: 'direct',
+      dependencies: { database: { contract: 'database.v1', provider: 'local', binding: 'records-db', allowedOperations: [operation], capabilities: {} } },
       persistence: 'none',
       response: 'inline',
       transport: 'memory',
       binding: 'records',
-      database: 'records-db',
       allowedCallers: ['ingress'],
     })),
   };

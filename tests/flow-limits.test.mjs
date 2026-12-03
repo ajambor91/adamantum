@@ -1,3 +1,4 @@
+import { DependencyRegistry, LocalDependencyProvider, databaseToken } from '@adamantum/core';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
@@ -17,6 +18,7 @@ test('configured larger JSON limits apply to the entire router/service/database 
   const input = manifest();
   input.limits.maxMessageBytes = 131_072;
   input.limits.maxJsonDepth = 48;
+  for (const policy of input.operations) policy.dependencies.database.allowedOperations = ['records.echo'];
   const config = new ConfigProvider(input);
   const limits = config.config.limits;
   const json = { parse: (value) => parseJson(value, limits) };
@@ -29,8 +31,9 @@ test('configured larger JSON limits apply to the entire router/service/database 
       super(config, 'records', {}, emptyEnv);
       for (const operation of ['records.read', 'records.write']) {
         this.defineOperation({
+          dependencies: Object.keys(config.config.operations.find(p => p.operation === operation)?.dependencies ?? {}).length ? { database: databaseToken } : {},
           operation, version: 1, input: json, output: json,
-          handler: (data, context) => context.database.execute('records.echo', data),
+          handler: (data, _context, deps) => deps.database.execute('records.echo', data),
         });
       }
     }
@@ -40,7 +43,7 @@ test('configured larger JSON limits apply to the entire router/service/database 
     ['records.echo', databaseOperation({ input: json, output: json, handler: (data) => data }, limits)],
   ]), limits);
   const service = new ServiceDispatcher({
-    service: new EchoService(), registry, databases: new Map([['records-db', database]]), runtime,
+    service: new EchoService(), registry, dependencies: new DependencyRegistry(new Map([['records-db', new LocalDependencyProvider(databaseToken, database)]])), runtime,
   });
   const transport = new InMemoryTransport(new Map([['records', service.endpoint('ingress')]]), limits);
   const router = new RouterDispatcher({

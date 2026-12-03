@@ -1,3 +1,5 @@
+import type { DependencySpec, ResolvedDependencies } from '../dependencies/DependencySpec.js';
+import { DependencyToken } from '../dependencies/DependencyToken.js';
 import { FrameworkError } from '../protocol/FrameworkError.js';
 import type { JsonValue } from '../protocol/JsonValue.js';
 import { identifier } from '../protocol/validation.js';
@@ -7,8 +9,8 @@ import type { RegisteredHandler } from './RegisteredHandler.js';
 import type { RequestContext } from './RequestContext.js';
 
 export abstract class AbstractService<Env = unknown> extends AbstractComponent<Env> {
-  protected defineOperation<Input extends JsonValue, Output extends JsonValue>(
-    definition: OperationDefinition<Input, Output>,
+  protected defineOperation<Input extends JsonValue, Output extends JsonValue, D extends DependencySpec>(
+    definition: OperationDefinition<Input, Output, D>,
   ): void {
     try {
       identifier(definition.operation, 'operation');
@@ -30,14 +32,18 @@ export abstract class AbstractService<Env = unknown> extends AbstractComponent<E
     if (registered.has(key)) {
       throw new FrameworkError('CONFIGURATION_ERROR', 'Duplicate operation handler');
     }
+    if (!definition.dependencies || typeof definition.dependencies !== 'object' || Array.isArray(definition.dependencies) || Object.values(definition.dependencies).some(token => !(token instanceof DependencyToken))) throw new FrameworkError('CONFIGURATION_ERROR', 'Invalid dependency declaration');
+    const dependencies = Object.freeze({ ...definition.dependencies });
     const parseInput = definition.input.parse.bind(definition.input);
     const invoke = definition.handler;
     const parseOutput = definition.output.parse.bind(definition.output);
     registered.set(key, Object.freeze({
+      dependencies,
       operation: definition.operation,
       version: definition.version,
       parseInput: (input: JsonValue) => parseInput(input),
-      invoke: async (input: JsonValue, context: RequestContext) => invoke(input as Input, context),
+      // Erasure bridge: resolver validates aliases/contracts before invocation.
+      invoke: async (input: JsonValue, context: RequestContext, deps: Readonly<Record<string, unknown>>) => invoke(input as Input, context, deps as ResolvedDependencies<D>),
       parseOutput: (output: unknown) => parseOutput(output),
     }));
   }

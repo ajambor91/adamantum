@@ -38,3 +38,5 @@ Walidacja zależności:
 - Wyłączenie modułu w produkcji musi przejść walidację zależności. Niedostępny moduł wymagany = błąd, nie fallback do trybu mniej bezpiecznego.
 
 Przykłady: [minimal](../../examples/minimal.yaml), [full](../../examples/full-mesh.yaml). Nazwy pól są projektem schematu, do ujednolicenia w etapie 1.
+
+Aktualizacja API 0.2: infrastruktura jest przekazywana jako trzeci argument handlera przez nazwane zależności operacji; context.database i dataAccess/database usunięto. [Migracja i scope](../dependencies/README.md). Envelope v1 zachowany.

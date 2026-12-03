@@ -43,3 +43,13 @@ Jeśli wymaganie jest niejednoznaczne, zapisz decyzję i uzasadnienie w docs/04-
 ## Kierunek wielojęzykowy
 
 Kontrakty protokołu, bezpieczeństwa, konfiguracji i capabilities rozwijaj w `specification/`, odsyłając do istniejących specyfikacji zamiast je kopiować. Zachowaj możliwość przyszłych runtime Java/Quarkus/GraalVM, Python, C#/.NET/Native AOT, adapterów brokerów i baz oraz wdrożeń hybrydowych. Obecnie nie implementuj dodatkowych języków ani wszystkich adapterów. Minimalna aplikacja nadal działa w jednym procesie bez infrastruktury rozproszonej.
+
+## Standardy obowiązkowe od 2026-12-04
+
+- Istotne mechanizmy jako hermetyczne klasy; abstrakcje i Strategy/Adapter/Factory/Builder/Transformer tylko z uzasadnieniem. Proste leaf helpers mogą pozostać funkcjami. Nie powiększaj zbiorczych validation.ts; wydzielaj odpowiedzialne walidatory.
+- Każda istotna klasa/kontrakt/DTO/enum w nazwanym pliku; małe nierozerwalne kontrakty mogą być grupą. Katalogi odpowiedzialności tworzymy wraz z kodem, bez pustych struktur. Indexy tylko re-exports, importy wewnętrzne bezpośrednie.
+- Współdzielone kody/typy/polityki/wersje/limity jako domenowe runtime constants as const z wyprowadzanym typem. Nie wydzielaj mechanicznie każdego literału ani globalnego worka stałych.
+- Wyjątki wyspecjalizowane dziedziczą po FrameworkError. Diagnostyka wewnętrzna i bezpieczne komunikaty na wire są rozdzielone; nie loguj wyjątków z sekretami.
+- Obiektowe modele wiadomości są oddzielone od plain DTO; factory/codec odpowiada za kopertę. Nie osłabiaj parseJson dla instancji klas.
+- Handler dostaje tylko ograniczone deps, nigdy globalny registry/resolver, Env lub bindingi. Zależności i scoped klienci nie są serializowane w envelope.
+- PR #1 i #3 integrować tylko na branchu review; main/release bez automatycznego merge. 08 i09 w zależnych, osobnych przyrostach; Cloudflare wstrzymany.

@@ -1,4 +1,5 @@
-import type { AbstractDatabaseAdapter } from '../persistence/AbstractDatabaseAdapter.js';
+import { DependencyRegistry } from '../dependencies/DependencyRegistry.js';
+import { DependencyResolver } from '../dependencies/DependencyResolver.js';
 import { FrameworkError } from '../protocol/FrameworkError.js';
 import type { ResponseMessage } from '../protocol/Message.js';
 import type { RuntimePrimitives } from '../protocol/RuntimePrimitives.js';
@@ -10,12 +11,12 @@ import type { RegisteredHandler } from '../service/RegisteredHandler.js';
 import type { RequestContext } from '../service/RequestContext.js';
 import type { DispatchEndpoint } from '../transport/DispatchEndpoint.js';
 import { OperationRegistry } from './OperationRegistry.js';
-import { assertDeadline, assertMinimalPolicy, errorResponse, validDatabaseAdapter } from './validation.js';
+import { assertDeadline, assertMinimalPolicy, errorResponse } from './validation.js';
 
 export interface ServiceDispatcherOptions {
   readonly service: AbstractService;
   readonly registry: OperationRegistry;
-  readonly databases?: ReadonlyMap<string, AbstractDatabaseAdapter>;
+  readonly dependencies?: DependencyRegistry;
   readonly runtime: RuntimePrimitives;
 }
 
@@ -23,7 +24,7 @@ export interface ServiceDispatcherOptions {
 export class ServiceDispatcher {
   readonly #identity: string;
   readonly #registry: OperationRegistry;
-  readonly #databases: ReadonlyMap<string, AbstractDatabaseAdapter>;
+  readonly #resolver: DependencyResolver;
   readonly #handlers: ReadonlyMap<string, RegisteredHandler>;
   readonly #runtime: RuntimePrimitives;
 
@@ -34,7 +35,7 @@ export class ServiceDispatcher {
       throw new FrameworkError('CONFIGURATION_ERROR', 'Service and dispatcher must share a configuration snapshot');
     }
     this.#runtime = options.runtime;
-    this.#databases = new Map(options.databases ?? []);
+    this.#resolver = new DependencyResolver(options.dependencies ?? new DependencyRegistry(), options.runtime, this.#registry.provider.config.limits);
     const handlers = new Map<string, RegisteredHandler>();
     for (const handler of registeredServiceHandlers(options.service)) {
       handlers.set(JSON.stringify([handler.operation, handler.version]), handler);
@@ -46,11 +47,7 @@ export class ServiceDispatcher {
       if (!handlers.has(JSON.stringify([policy.operation, policy.version]))) {
         throw new FrameworkError('CONFIGURATION_ERROR', 'Configured operation has no service handler');
       }
-      if (policy.dataAccess === 'direct'
-        && (policy.database === undefined
-          || !validDatabaseAdapter(this.#databases.get(policy.database)))) {
-        throw new FrameworkError('CONFIGURATION_ERROR', 'Configured database adapter is unavailable');
-      }
+      this.#resolver.validate(handlers.get(JSON.stringify([policy.operation, policy.version]))!.dependencies, policy.dependencies, options.service.config.dependencies);
     }
     for (const handler of handlers.values()) {
       if (!policies.some((policy) => policy.operation === handler.operation && policy.version === handler.version)) {
@@ -88,14 +85,14 @@ export class ServiceDispatcher {
           policyVersion: this.#registry.provider.config.version,
           operation: policy.operation,
           expiresAt: request.header.expiresAt,
-          ...(policy.dataAccess === 'direct' && policy.database !== undefined
-            ? { database: this.#databases.get(policy.database) as AbstractDatabaseAdapter }
-            : {}),
+          hopCount: request.transit.hopCount,
         });
         assertDeadline(request, this.#runtime);
+        const scope = await this.#resolver.resolve(handler.dependencies, policy.dependencies, context);
+        try {
         let output: unknown;
         try {
-          output = await handler.invoke(parsedInput, context);
+          output = await handler.invoke(parsedInput, context, scope.dependencies);
         } catch {
           // Handler exceptions may contain credentials or business data, including FrameworkError.
           throw new FrameworkError('INTERNAL_ERROR', 'Operation failed');
@@ -110,6 +107,7 @@ export class ServiceDispatcher {
         const response = createResponse(request, parsedOutput, this.#runtime, undefined,
           this.#registry.provider.config.limits);
         return validateResponse(response, this.#registry.provider.config.limits);
+        } finally { await scope.close(); }
       } catch (error) {
         return errorResponse(request, error, this.#runtime, this.#registry.provider.config.limits);
       }

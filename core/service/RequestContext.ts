@@ -1,5 +1,3 @@
-import type { AbstractDatabaseAdapter } from '../persistence/AbstractDatabaseAdapter.js';
-
 export interface RequestContext {
   readonly callerIdentity: string;
   readonly messageId: string;
@@ -9,5 +7,5 @@ export interface RequestContext {
   readonly policyVersion: string;
   readonly operation: string;
   readonly expiresAt: number;
-  readonly database?: AbstractDatabaseAdapter;
+  readonly hopCount: number;
 }

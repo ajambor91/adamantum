@@ -22,3 +22,5 @@ Schematy formalne i wektory kryptograficzne nie zostały jeszcze utworzone. W sz
 Planowane runtime: TypeScript, Java/Quarkus/GraalVM, Python i C#/.NET/Native AOT. Potencjalne adaptery obejmują Kafka, RabbitMQ, NATS, Redis Streams i Cloudflare Queues; HTTP, gRPC, WebSocket, Cloudflare RPC i InProcess; PostgreSQL, MariaDB, MongoDB, Redis, D1 i SQLite. Platformy obejmują Cloudflare, Kubernetes, Docker, Proxmox i infrastrukturę on-premise.
 
 To kierunek rozwoju, nie deklaracja obsługi tych technologii. Nie implementujemy dodatkowych języków ani kompletnej listy adapterów w obecnym zadaniu. Minimalna aplikacja nadal nie wymaga brokera, Auth, Redis, Gateway ani klastra. Moduły, adaptery, autoryzację i ścieżki danych wybiera zaufana konfiguracja; wiadomość klienta nie może osłabić tej polityki. Publiczne API zachowuje idiomatyczne dziedziczenie w danym języku, a kontrakty transportu i infrastruktury pozostają komponowane.
+
+Aktualizacja API 0.2: infrastruktura jest przekazywana jako trzeci argument handlera przez nazwane zależności operacji; context.database i dataAccess/database usunięto. [Migracja i scope](../core/dependencies/README.md). Envelope v1 zachowany.

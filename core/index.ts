@@ -7,3 +7,5 @@ export { AbstractService } from './service/index.js';
 export type { RequestContext, OperationDefinition } from './service/index.js';
 export * from './transport/index.js';
 export * from './persistence/index.js';
+export * from './dependencies/index.js';
+export { databaseToken, DATABASE_CONTRACT } from './persistence/databaseToken.js';

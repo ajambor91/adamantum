@@ -69,3 +69,5 @@ Aktualny kierunek i kolejność prac: [handoff](docs/handoff/2026-12-03/00-START
 Zachowaj `AGENTS.md` w katalogu głównym projektu. Dokumenty w `core/` opisują docelowe moduły; sekcje „Implementacja etapów 0–1” wskazują dostępny kod. Uruchamialny manifest znajduje się w przykładzie TypeScript. Przykłady YAML nie są konfiguracją Wranglera i nie są wczytywane przez runtime.
 
 **Przyjęte wymagania:** TypeScript, dziedziczenie klas, opcjonalne moduły, osobny Auth i Security, wspólny protokół, osobna ścieżka odpowiedzi, możliwość bezpośredniej bazy albo Gatewaya. Etap 1 realizuje wariant direct/inline; decyzje implementacyjne i nadal otwarte kwestie opisuje ADR. Brak zmian w zewnętrznych repozytoriach.
+
+Aktualizacja API 0.2: infrastruktura jest przekazywana jako trzeci argument handlera przez nazwane zależności operacji; context.database i dataAccess/database usunięto. [Migracja i scope](core/dependencies/README.md). Envelope v1 zachowany.

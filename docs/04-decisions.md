@@ -76,3 +76,7 @@ CI obejmuje lint, strict typecheck, build, rozłączne grupy testów, przykład 
 ## ADR-006 — kierunek wielojęzykowy (przyjęte, 2026-12-03)
 
 TypeScript jest pierwszą implementacją referencyjną. Docelowo standard ma pozwalać na runtime Java/Quarkus/GraalVM, Python, C#/.NET/Native AOT i hybrydowy mesh. Kierunek adapterów i plan kontraktów zapisano w `specification/README.md`, odsyłając do istniejących specyfikacji. Nie uznajemy typów TS za standard interoperacyjności, nie deklarujemy jeszcze zgodności wielojęzykowej i nie implementujemy dodatkowych runtime w tym zadaniu. Brak stabilizacji schematów i kryptograficznych wektorów testowych pozostaje jawnym ograniczeniem.
+
+## ADR-008 — jawne zależności operacji (2026-12-04)
+
+Przygotowano integrację #1/#3 w PR #4 (bez merge main). Zadanie 08 bazuje na tej zależności zgodnie z poleceniem właściciela. API 0.2 usuwa specjalny dostęp DB z context/dispatchera i dataAccess/database z manifestu. Kod określa tokeny, manifest przypisuje scope/binding, registry dostarcza implementacje. Provider local lub factory; dokładna zgodność aliasów i tokenów, capabilities i dozwolone operacje są egzekwowane. Cleanup po każdym przebiegu, brak automatycznych retry. Token/scope strategy to zaufany kod, nie sandbox. Envelope nie zmieniono. Generic metadata i operacyjny graf połączeń nie są pełnym kontenerem DI.

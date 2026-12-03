@@ -47,3 +47,5 @@ Executable suites are `protocol-config.test.mjs`, `protocol-review.test.mjs`, `r
 | Secret in logs | Test fails |
 
 Adapter conformance for local transport/database is tested. No benchmarks have been run. The target matrix describes intended behavior; only the stage 0–1 subset above has an executable implementation.
+
+Zadanie08: dependencies.test obejmuje zero/wiele baz, lokalny kontrakt nie-DB, odmowę komendy przed efektem, zamknięty scope, błędne aliasy/contract/provider/caps/binding, cleanup sukces/błąd/częściowy acquisition i concurrency. tests/types/dependencies.ts egzekwuje typy aliasów. 67 testów lokalnie zaliczone.

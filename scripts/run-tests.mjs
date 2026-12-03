@@ -14,7 +14,7 @@ export const testGroups = Object.freeze({
     'protocol-review.test.mjs',
     'test-groups.test.mjs',
   ]),
-  integration: Object.freeze(['flow-limits.test.mjs', 'runtime-resources.test.mjs']),
+  integration: Object.freeze(['dependencies.test.mjs', 'flow-limits.test.mjs', 'runtime-resources.test.mjs']),
   e2e: Object.freeze(['runtime.test.mjs']),
 });
 

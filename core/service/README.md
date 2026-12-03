@@ -22,3 +22,5 @@ Runtime entrypoint
 ```
 
 Handlery nie mają dostępu do klucza Security ani globalnego mutable context. Nie mogą dowolnie zmieniać trusted replyTo. Framework ogranicza eksport RPC do kontrolowanego entrypointu. Repozytorium może korzystać z lokalnego DatabaseAdapter lub proxy do D1Gateway; w pełnym profilu nie otrzymuje raw DB bindingu. W profilu direct otrzymuje adapter lokalny z ograniczonymi uprawnieniami. Serwis może komunikować się z innym serwisem bezpośrednio tylko przez zadeklarowaną zależność, ewentualnie przez Router.
+
+Aktualizacja API 0.2: infrastruktura jest przekazywana jako trzeci argument handlera przez nazwane zależności operacji; context.database i dataAccess/database usunięto. [Migracja i scope](../dependencies/README.md). Envelope v1 zachowany.

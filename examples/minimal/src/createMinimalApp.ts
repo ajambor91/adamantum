@@ -3,7 +3,7 @@ import { RecordService } from './RecordService.js';
 import { minimalManifest } from './minimalManifest.js';
 import { optionalRecordSchema, recordIdSchema, recordSchema } from './schemas.js';
 import type { RecordData } from './schemas.js';
-import { ConfigProvider, OperationRegistry, RouterDispatcher, ServiceDispatcher } from '@adamantum/core';
+import { DependencyRegistry, LocalDependencyProvider, databaseToken, ConfigProvider, OperationRegistry, RouterDispatcher, ServiceDispatcher } from '@adamantum/core';
 import type { JsonValue, RequestMessage, RuntimePrimitives } from '@adamantum/core';
 import { createInMemoryRuntime, databaseOperation, FakeDatabaseAdapter, InMemoryTransport } from '@adamantum/in-memory';
 
@@ -29,7 +29,7 @@ export function createMinimalApp(runtime: RuntimePrimitives = createInMemoryRunt
   const serviceDispatcher = new ServiceDispatcher({
     service: new RecordService(config),
     registry,
-    databases: new Map([['records-db', database]]),
+    dependencies: new DependencyRegistry(new Map([['records-db', new LocalDependencyProvider(databaseToken, database)]])),
     runtime,
   });
   const transport = new InMemoryTransport(new Map([

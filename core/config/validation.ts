@@ -1,3 +1,4 @@
+import { DependencyManifestValidator } from '../dependencies/DependencyManifestValidator.js';
 import { FrameworkError } from '../protocol/FrameworkError.js';
 import { DEFAULT_LIMITS } from '../protocol/MessageLimits.js';
 import type { MessageLimits } from '../protocol/MessageLimits.js';
@@ -81,9 +82,9 @@ export function assertAcyclic(components: readonly ComponentConfig[]): void {
 export function policy(value: unknown, components: readonly ComponentConfig[]): OperationPolicy {
   const object = jsonObject(value, 'operation policy');
   exactKeys(object, [
-    'destination', 'operation', 'version', 'access', 'signing', 'delivery', 'dataAccess',
+    'destination', 'operation', 'version', 'access', 'signing', 'delivery', 'dependencies',
     'persistence', 'response', 'transport', 'binding', 'allowedCallers',
-  ], ['database']);
+  ]);
   if (typeof object.destination !== 'string' ||
       !/^service:\/\/[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/.test(object.destination)) {
     bad('Operations must target a logical service address');
@@ -95,9 +96,6 @@ export function policy(value: unknown, components: readonly ComponentConfig[]): 
   if (object.delivery !== 'direct') bad('Queued delivery is not implemented');
   if (object.response !== 'inline') bad('Egress responses are not implemented');
   if (object.persistence !== 'none') bad('Message persistence is not implemented');
-  if (object.dataAccess !== 'none' && object.dataAccess !== 'direct') {
-    bad('Only none/direct database access is supported');
-  }
   const binding = identifier(object.binding, 'binding');
   const target = components.find((entry) => entry.identity === binding);
   if (!target) bad('Operation binding does not identify a declared component');
@@ -105,13 +103,8 @@ export function policy(value: unknown, components: readonly ComponentConfig[]): 
   if (allowedCallers.some((caller) => !components.some((entry) => entry.identity === caller))) {
     bad('Allowed caller does not identify a declared component');
   }
-  let database: string | undefined;
-  if (object.dataAccess === 'direct') {
-    database = identifier(object.database, 'database dependency');
-    if (!target.dependencies.includes(database)) bad('Database dependency is not declared by the component');
-  } else if (Object.hasOwn(object, 'database')) {
-    bad('An operation without data access cannot select a database');
-  }
+  const dependencies = new DependencyManifestValidator().parse(object.dependencies);
+  if (Object.values(dependencies).some(d => !target.dependencies.includes(d.binding))) bad('Undeclared dependency binding');
   return Object.freeze({
     destination: object.destination,
     operation: identifier(object.operation, 'operation'),
@@ -119,12 +112,11 @@ export function policy(value: unknown, components: readonly ComponentConfig[]): 
     access: object.access,
     signing: object.signing,
     delivery: object.delivery,
-    dataAccess: object.dataAccess,
+    dependencies,
     persistence: object.persistence,
     response: object.response,
     transport: identifier(object.transport, 'transport'),
     binding,
     allowedCallers,
-    ...(database === undefined ? {} : { database }),
   });
 }

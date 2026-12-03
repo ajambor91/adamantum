@@ -40,3 +40,7 @@ Konektor GitHub w tej sesji udostępniał publikację kodu, ale nie zmianę regu
 Stosuj Semantic Versioning. Zmiany zapisuj pod `Unreleased` w [CHANGELOG.md](CHANGELOG.md), z informacją o ewentualnej niekompatybilności. Wersje pakietów `0.1.0` opisują rozwijany prototyp, nie opublikowane wydanie. Aktualizacja `release` i utworzenie tagu `vX.Y.Z` wymagają odrębnego zatwierdzenia przez właściciela po testach kodu z `main`.
 
 Na koniec sesji aktualizuj [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md). ADR i specyfikacje pozostają źródłami decyzji i kontraktów; raport przechowuje tylko rzeczywisty stan oraz następny krok.
+
+## Obowiązkowe standardy implementacji
+
+Stosuj zasady obiektowe i domenowe stałe z AGENTS oraz docs/CODE_STRUCTURE. Kod błędu jest kontraktem wire; diagnostyki nie wolno kopiować do odpowiedzi. Modele wiadomości i DTO są oddzielne. Typowane zależności handlera wymagają runtime walidacji i scope; tokeny są zaufanym kodem. Zmiany API 0.2 (context.database → deps) są jawne w changelog i przewodniku migracji. Przed PR uruchom wszystkie kontrole struktury, grafu, typu, testów i przykładów.

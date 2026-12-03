@@ -5,12 +5,26 @@
     "composite": false,
     "declaration": false,
     "declarationMap": false,
-    "types": ["node"],
+    "types": [
+      "node"
+    ],
     "paths": {
-      "@adamantum/core": ["./core/index.ts"],
-      "@adamantum/in-memory": ["./adapters/in-memory/src/index.ts"]
+      "@adamantum/core": [
+        "./core/index.ts"
+      ],
+      "@adamantum/in-memory": [
+        "./adapters/in-memory/src/index.ts"
+      ]
     }
   },
-  "include": ["core/**/*.ts", "adapters/in-memory/src/**/*.ts", "examples/minimal/src/**/*.ts"],
-  "exclude": ["**/dist/**", "node_modules"]
+  "include": [
+    "core/**/*.ts",
+    "adapters/in-memory/src/**/*.ts",
+    "examples/minimal/src/**/*.ts",
+    "tests/types/**/*.ts"
+  ],
+  "exclude": [
+    "**/dist/**",
+    "node_modules"
+  ]
 }

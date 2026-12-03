@@ -1,5 +1,4 @@
 import type { OperationPolicy } from '../config/OperationPolicy.js';
-import type { AbstractDatabaseAdapter } from '../persistence/AbstractDatabaseAdapter.js';
 import { FrameworkError } from '../protocol/FrameworkError.js';
 import type { ErrorCode } from '../protocol/FrameworkError.js';
 import type { RequestMessage, ResponseMessage } from '../protocol/Message.js';
@@ -36,8 +35,7 @@ export function assertMinimalPolicy(policy: OperationPolicy): void {
   // Repeated at every receiver; adding a module flag cannot enable an unimplemented path.
   if (policy.access !== 'public' || policy.signing !== 'none'
     || policy.delivery !== 'direct' || policy.response !== 'inline'
-    || policy.persistence !== 'none'
-    || (policy.dataAccess !== 'none' && policy.dataAccess !== 'direct')) {
+    || policy.persistence !== 'none') {
     throw new FrameworkError('POLICY_DENIED', 'Operation requires an unsupported policy');
   }
 }
@@ -45,19 +43,6 @@ export function assertMinimalPolicy(policy: OperationPolicy): void {
 export function assertDeadline(request: RequestMessage, runtime: RuntimePrimitives): void {
   if (runtime.now() >= request.header.expiresAt) {
     throw new FrameworkError('DEADLINE_EXCEEDED', 'Message deadline exceeded');
-  }
-}
-
-export function validDatabaseAdapter(value: unknown): value is AbstractDatabaseAdapter {
-  if (value === null || typeof value !== 'object') return false;
-  try {
-    const adapter = value as Partial<AbstractDatabaseAdapter>;
-    return typeof adapter.execute === 'function'
-      && adapter.capabilities !== null && typeof adapter.capabilities === 'object'
-      && typeof adapter.capabilities.durable === 'boolean'
-      && typeof adapter.capabilities.atomicBatch === 'boolean';
-  } catch {
-    return false;
   }
 }
 

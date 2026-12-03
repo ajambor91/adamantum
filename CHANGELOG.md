@@ -16,4 +16,6 @@ Projekt stosuje Semantic Versioning i tagi `vX.Y.Z`. Nie ma jeszcze zatwierdzony
 
 ### Zmiany niekompatybilne
 
+- API 0.2.0: context.database i manifest dataAccess/database zastąpiono typowanymi dependencies i trzecim argumentem handlera. Testy zmigrowano bez usuwania scenariuszy; wire v1 bez zmian.
+
 Brak względem początkowej implementacji etapów 0–1. Publiczne API jest prototypowe; przyszłe zmiany kontraktów wymagają wpisu w tej sekcji.
