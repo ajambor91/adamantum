@@ -1,5 +1,11 @@
 # 04. Rejestr decyzji
 
+## ADR-007 — refactor źródeł przed nowymi mechanizmami (2026-12-03)
+
+Zachowano handoff autora z `doc2` w `docs/handoff/2026-12-03`. Refactor bazuje na aktualnym main `3e0eff6`, bez włączania roboczego Cloudflare. PR governance #1 pozostaje otwarty i nie jest duplikowany ani automatycznie scalany. Porządkowanie plików nie zmienia protokołu, semantyki walidacji ani publicznych eksportów pakietów. Klasy i ważne kontrakty mają nazwane moduły; małe, wspólne kontrakty koperty pozostają grupą w Message.ts, helpery walidacji w modułach validation.ts. Indexy są wyłącznie re-eksportami. WeakMap handlerów pozostaje prywatny w module AbstractService; wewnętrzny accessor nie jest publicznym eksportem pakietu.
+
+Nowa kolejność: najpierw akceptacja struktury, potem osobny refactor zależności (08), następnie komunikacja komponentów i prawdziwe HTTP/WS (09). Projektowy graf konstrukcji pozostaje acykliczny; przyszły graf dozwolonych połączeń może zawierać cykle z ograniczonym budżetem hop/deadline. Connection Manager pozostaje odpowiedzialnością obsługi klientów, Egress opcjonalny; bez obowiązkowego Network Gateway. Szczegóły przyszłych kontraktów i kryptografii pozostają propozycjami handoffu, bez implementacji w tym PR.
+
 ## Ustalone przez autora projektu
 
 - TypeScript; klasy abstrakcyjne i dziedziczenie API frameworka.
@@ -58,3 +64,19 @@ Publiczne API wykorzystuje dziedziczenie, infrastruktura kompozycję. `AbstractT
 Deadline jest sprawdzany przed wykonaniem oraz po zakończeniu oczekiwanej operacji; ten etap nie przerywa już uruchomionego handlera i nie ma mechanizmu rollback. Timeout nie dowodzi braku zapisu. Brak retry, idempotencji trwałej, resume i exactly-once. Nie obiecujemy gwarancji kolejki ani WebSocketu. Kolejny etap implementuje adapter Cloudflare lokalnie i ścieżki D1 direct/gateway z tym samym handlerem.
 
 Wykonane sprawdzenia i aktualne ograniczenia są zapisane w [raporcie implementacji](06-implementation.md).
+
+## ADR-005 — Git, CI i zatwierdzanie wydań (przyjęte, 2026-12-03)
+
+Właściciel wskazał `ajambor91/adamantum` i zezwolił na automatyczne branche, commity, push oraz PR-y. Repozytorium nie miało historii; `main` i `release` zainicjalizowano etapami 0–1. Kolejne zmiany wymagają brancha roboczego i PR do `main`; brak automatycznego merge, bezpośrednich zmian main/release i force push. Wydania, aktualizacje release i tagi wymagają osobnego zatwierdzenia. Kod pozostaje prototypem.
+
+Brak lokalnych poświadczeń Git rozwiązano publikacją przez istniejący konektor GitHub i pobraniem opublikowanych obiektów. Oryginalny lokalny snapshot zachowano pod pomocniczym branchem; identyczność drzew sprawdzono przed przejściem na main. Nie kopiujemy tokenów konektora do shella. Docelowe zabezpieczenia PR/review/statusów opisuje CONTRIBUTING; brak narzędzia administracyjnego nie oznacza, że reguły zostały skonfigurowane.
+
+CI obejmuje lint, strict typecheck, build, rozłączne grupy testów, przykład oraz strukturalną kontrolę niezależności core. Nie uruchamia deploymentu ani publikacji pakietów. IMPLEMENTATION_STATUS przechowuje stan sesji i następny krok, a istniejące docs/core nadal definiują architekturę.
+
+## ADR-006 — kierunek wielojęzykowy (przyjęte, 2026-12-03)
+
+TypeScript jest pierwszą implementacją referencyjną. Docelowo standard ma pozwalać na runtime Java/Quarkus/GraalVM, Python, C#/.NET/Native AOT i hybrydowy mesh. Kierunek adapterów i plan kontraktów zapisano w `specification/README.md`, odsyłając do istniejących specyfikacji. Nie uznajemy typów TS za standard interoperacyjności, nie deklarujemy jeszcze zgodności wielojęzykowej i nie implementujemy dodatkowych runtime w tym zadaniu. Brak stabilizacji schematów i kryptograficznych wektorów testowych pozostaje jawnym ograniczeniem.
+
+## ADR-008 — jawne zależności operacji (2026-12-04)
+
+Przygotowano integrację #1/#3 w PR #4 (bez merge main). Zadanie 08 bazuje na tej zależności zgodnie z poleceniem właściciela. API 0.2 usuwa specjalny dostęp DB z context/dispatchera i dataAccess/database z manifestu. Kod określa tokeny, manifest przypisuje scope/binding, registry dostarcza implementacje. Provider local lub factory; dokładna zgodność aliasów i tokenów, capabilities i dozwolone operacje są egzekwowane. Cleanup po każdym przebiegu, brak automatycznych retry. Token/scope strategy to zaufany kod, nie sandbox. Envelope nie zmieniono. Generic metadata i operacyjny graf połączeń nie są pełnym kontenerem DI.

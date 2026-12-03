@@ -1,5 +1,9 @@
 # Acceptance test matrix
 
+## Refactor 1a verification
+
+Dotychczasowe 47 testów zachowano bez zmian. Dodano `barrels.test.mjs`: poprawne statyczne re-eksporty, odrzucanie deklaracji i kodu w index.ts, kontrola całego drzewa źródeł oraz zgodność publicznych eksportów pakietów z baseline. `npm run check` i `npm run example` wykonano: 51/51 testów, lint, strict typecheck, build i przykład przechodzą. Osobno porównano publiczne sygnatury TypeScript i uruchomiono istniejący checker niezależności core (38 modułów, 125 krawędzi, bez cykli/platform). Szczegóły: [CODE_STRUCTURE](../docs/CODE_STRUCTURE.md), [status](../IMPLEMENTATION_STATUS.md).
+
 ## Stage 0–1 verification (2026-12-03)
 
 Executable suites are `protocol-config.test.mjs`, `protocol-review.test.mjs`, `runtime.test.mjs`, `runtime-resources.test.mjs`, `adapters.test.mjs` and `flow-limits.test.mjs`. Run `npm run check` for lint, strict typecheck, build and tests; `npm run example` executes the standalone read/write flow. See [implementation report](../docs/06-implementation.md).
@@ -43,3 +47,5 @@ Executable suites are `protocol-config.test.mjs`, `protocol-review.test.mjs`, `r
 | Secret in logs | Test fails |
 
 Adapter conformance for local transport/database is tested. No benchmarks have been run. The target matrix describes intended behavior; only the stage 0–1 subset above has an executable implementation.
+
+Zadanie08: dependencies.test obejmuje zero/wiele baz, lokalny kontrakt nie-DB, odmowę komendy przed efektem, zamknięty scope, błędne aliasy/contract/provider/caps/binding, cleanup sukces/błąd/częściowy acquisition i concurrency. tests/types/dependencies.ts egzekwuje typy aliasów. 67 testów lokalnie zaliczone.
