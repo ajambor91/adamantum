@@ -92,3 +92,18 @@ Wydzielono znaczące walidatory JSON/envelope/config w klasy, kody i typy wire w
 ## ADR-010 — pierwszy prawdziwy transport HTTP (2026-12-04)
 
 @adamantum/node-rpc jest osobnym adapterem Node. Profil dopuszcza wyłącznie statyczne 127.0.0.1, bez publicznych listenerów i deklaracji produkcyjnej tożsamości. Stały receiver jest przypisany przez composition root; header/source nie wybiera callera. Dwa lokalne listenery i niezależne config/runtime komponentów A/B przechodzą rzeczywiste E2E. Bound UTF-8 bytes, pending, timeout, response correlation i cleanup; bez retry. Wymaga uprawnienia listen — sandbox odmówił EPERM, po autoryzowanym uruchomieniu lokalnych testów komplet 75 testów przeszedł. HTTPstatus oddzielono od ERROR koperty; szczegóły w README adaptera.
+
+
+## ADR-011 — wewnętrzny WebSocket i ograniczone zasoby (2026-12-04)
+
+Osobny pakiet Node używa przypiętej biblioteki ws, bez zależności Core od Node/DOM/ws. Peer jest transportem request/reply w obu kierunkach; incoming dispatcher nie korzysta z outgoing pending map. Receiver/caller są przypisane przez zaufany composition root, a publiczny source nie nadaje uprawnień. Profil nasłuchuje wyłącznie na 127.0.0.1 i odrzuca browser Origin. Loopback jest ograniczeniem demonstratora, nie produkcyjną tożsamością; multi-host wymaga oddzielnego uwierzytelnionego profilu.
+
+Pending ma cap, deadline, unikalne ID i cleanup. Reply sprawdza adresy/operację/wersję/korelację; niezamówiony lub późny nie kończy innego requestu. Frame bytes, UTF-8, incoming concurrency, bufor wysyłki i liczba peerów są ograniczone. Globalny limiter pracy utrzymuje permit po disconnect do zakończenia handlera, aby churn połączeń nie omijał limitu. Heartbeat wykrywa niemy peer. Reconnect jest jawny, z ograniczonym backoff, i zwraca nową capability do ponownego wstrzyknięcia przez root. Nigdy nie odtwarza pending wywołań; timeout/disconnect nie cofa efektów. Testy używają rzeczywistych listenerów i tych samych handlerów co InMemory/HTTP.
+
+## ADR-012 — publiczny profil v1 i pomiary (2026-12-04)
+
+Wyodrębniono normatywny schemat faktycznie obsługiwanego publicznego JSON v1 oraz językowo neutralne valid/invalid/UTF-8 fixtures w specification. Ajv jest zależnością testową, nie Core. Schema waliduje strukturę; relacje czasu, bytes/depth/hop, ACL i korelację egzekwuje runtime. Dodanie security/causation/nowych typów wymaga jawnego profilu lub wersji. Nie zmieniono legacy JSON.parse ani semantyki duplicate keys; nie przedstawiamy JSON.stringify jako JCS.
+
+Projekt secured JSON pozostaje otwartą decyzją etapu Security: chroniona projekcja header+routing+payload, RFC8785 JCS, detached JWS z przypiętym alg/kid/typ, oddzielny authorization JWT związany z digest/issuer/audience/scope i weryfikowanym callerem. Szczegóły i nierozstrzygnięty model podpisującego opisuje handoff09 §6. Brak implementacji, kluczy, podpisów i kryptograficznych wektorów w obecnym v1; chronione polityki pozostają fail-closed. Nie wybieramy samodzielnie modelu issuera ani własnych prymitywów.
+
+Pierwszy benchmark po refaktorze oddziela raw-domain, walidację/kopie, codec i pełne ścieżki InMemory 1/5/10 hopów. Mierzy 3 wielkości payload, 2 poziomy concurrency, percentyle/throughput/CPU/RSS/heap i osobny sampling alokacji V8. Raw-domain nie ma równoważnych gwarancji; heap delta nie jest sumą alokacji. Wyniki przechowują fingerprint źródeł i metodę, bez produkcyjnych prognoz, CI threshold ani twierdzenia o regresji wobec nieistniejącego baseline sprzed zmian.

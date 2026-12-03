@@ -14,7 +14,7 @@ export class DependencyManifestValidator {
       if (!Array.isArray(d.allowedOperations) || d.allowedOperations.some((op: unknown) => typeof op !== 'string')) throw new ConfigurationError('Invalid allowed dependency operations');
       const operations = d.allowedOperations.map((op: unknown) => identifier(op, 'dependency operation'));
       if (new Set(operations).size !== operations.length) throw new ConfigurationError('Duplicate dependency operation');
-      const caps = jsonObject(d.capabilities ?? {}, 'capabilities');
+      const caps = jsonObject(Object.hasOwn(d, 'capabilities') ? d.capabilities : {}, 'capabilities');
       if (Object.values(caps).some(v => typeof v !== 'boolean')) throw new ConfigurationError('Invalid dependency capabilities');
       result[alias] = Object.freeze({ contract: identifier(d.contract), provider: d.provider, binding: identifier(d.binding),
         allowedOperations: Object.freeze(operations), capabilities: Object.freeze({ ...caps }) as Readonly<Record<string, boolean>> });

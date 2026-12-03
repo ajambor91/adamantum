@@ -1,3 +1,4 @@
+import { AddressScheme } from '../protocol/constants/AddressScheme.js';
 import { MessageDispatcher } from '../messaging/MessageDispatcher.js';
 import { OperationRegistry } from '../messaging/OperationRegistry.js';
 import { FrameworkError } from '../protocol/FrameworkError.js';
@@ -19,7 +20,7 @@ export class CommunicationManager {
   constructor(readonly identity: string, readonly registry: OperationRegistry, transports: ReadonlyMap<string, AbstractTransport>, readonly runtime: RuntimePrimitives) {
     registry.provider.component(identity);
     this.#messages = new MessageDispatcher({transports, limits: registry.provider.config.limits, runtime});
-    this.#factory = new MessageFactory(`service://${identity}`, runtime, registry.provider.config.limits);
+    this.#factory = new MessageFactory(`${AddressScheme.Service}${identity}`, runtime, registry.provider.config.limits);
     for (const policy of registry.provider.config.operations) {
       if (policy.allowedCallers.includes(identity)) this.#messages.assertAvailable(policy);
     }
@@ -35,6 +36,7 @@ export class CommunicationManager {
     const response = await this.#messages.dispatch(policy, message);
     if (response.header.type === MessageType.Error) throw new FrameworkError(ErrorCode.INTERNAL_ERROR, 'Remote operation failed');
     const validator = new JsonValidator(this.registry.provider.config.limits);
-    return contract.output.parse(validator.parse(response.payload.data));
+    const output = contract.output.parse(validator.parse(response.payload.data));
+    return validator.parse(output) as O;
   }
 }

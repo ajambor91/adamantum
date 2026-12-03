@@ -15,7 +15,7 @@ Nie kopiujemy istniejących opisów. Do czasu wydzielenia stabilnych kontraktów
 | Capabilities | [transport](../core/transport/README.md), [persistence](../core/persistence/README.md) | Wspólne wymagania i testy zgodności adapterów |
 | Zgodność implementacji | [test matrix](../tests/acceptance.md) | Wspólne fixture’y wejść, wyników i odrzuceń dla każdego runtime |
 
-Schematy formalne i wektory kryptograficzne nie zostały jeszcze utworzone. W szczególności walidacja JSON w etapie 1 nie jest standardem kanonikalizacji ani podpisu. Przed kolejnymi implementacjami trzeba ustalić reprezentację liczb/czasu, kodowanie, wersjonowanie, scope podpisów i semantykę błędów, a następnie utrwalić je w fixture’ach niezależnych od TS.
+Powstał [schemat publicznego JSON v1](protocol/v1/README.md) i [wektory zgodności](conformance/v1/README.md), sprawdzane niezależnie przez Ajv i codec Core. Wektory kryptograficzne nie zostały jeszcze utworzone. W szczególności walidacja JSON w etapie 1 nie jest standardem kanonikalizacji ani podpisu. Przed kolejnymi implementacjami trzeba ustalić reprezentację liczb/czasu, kodowanie, wersjonowanie, scope podpisów i semantykę błędów, a następnie utrwalić je w fixture’ach niezależnych od TS.
 
 ## Kierunek architektury
 

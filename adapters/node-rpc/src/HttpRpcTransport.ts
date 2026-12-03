@@ -1,3 +1,4 @@
+import { HttpRpcConfig } from './HttpRpcConfig.js';
 import { AbstractTransport, DEFAULT_LIMITS, EnvelopeValidator, TransportError, DeadlineExceededError, ConfigurationError, UnsupportedCapabilityError } from '@adamantum/core';
 import type { MessageLimits, RequestMessage, ResponseMessage } from '@adamantum/core';
 import { LoopbackEndpoint } from './LoopbackEndpoint.js';
@@ -6,8 +7,13 @@ export class HttpRpcTransport extends AbstractTransport {
   readonly capabilities = Object.freeze({request:true,send:true,durable:false});
   readonly #bindings: ReadonlyMap<string,string>;
   #active = 0;
-  constructor(bindings: ReadonlyMap<string,string>, readonly limits: MessageLimits = DEFAULT_LIMITS, readonly timeoutMs: number = NodeRpcDefaults.TimeoutMs, readonly maxPending: number = NodeRpcDefaults.MaxPending) {
-    super(); if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > limits.maxLifetimeMs || !Number.isSafeInteger(maxPending) || maxPending < 1 || maxPending > 1024) throw new ConfigurationError('Invalid HTTP resource limits');
+  readonly config: HttpRpcConfig;
+  get limits(): MessageLimits { return this.config.limits; }
+  get timeoutMs(): number { return this.config.timeoutMs; }
+  get maxPending(): number { return this.config.maxPending; }
+  constructor(bindings: ReadonlyMap<string,string>, limits: MessageLimits = DEFAULT_LIMITS, timeoutMs: number = NodeRpcDefaults.TimeoutMs, maxPending: number = NodeRpcDefaults.MaxPending) {
+    super();this.config = new HttpRpcConfig(limits,timeoutMs,maxPending);
+    if (!bindings || typeof bindings[Symbol.iterator] !== 'function') throw new ConfigurationError('HTTP bindings must be a static map');
     this.#bindings = new Map([...bindings].map(([binding,url])=>[binding,new LoopbackEndpoint(url).url]));
   }
   get pendingCount(): number { return this.#active; }

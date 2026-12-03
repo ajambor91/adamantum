@@ -1,27 +1,36 @@
-# Struktura kodu po refaktorze 1a
+# Struktura kodu
 
-Publiczne importy `@adamantum/core` i `@adamantum/in-memory` pozostają bez zmian. `index.ts` zawiera wyłącznie statyczne re-eksporty. Wewnętrzne moduły importują nazwane pliki bezpośrednio, z rozszerzeniem `.js` wymaganym przez ESM. Nie edytujemy build output ani nie publikujemy dodatkowych subpath exports.
+`index.ts` zawiera wyłącznie statyczne re-eksporty publicznego API. Importy wewnętrzne prowadzą do nazwanych modułów z rozszerzeniem `.js` (ESM). Pakiety eksportują wyłącznie entry pointy zadeklarowane w package.json; resolver, scope i dostęp do rejestru handlerów pozostają wewnętrzne. Build output nie jest źródłem do edycji.
 
-| Moduł | Implementacja |
+| Moduł | Odpowiedzialność |
 |---|---|
-| `core/protocol` | JsonValue, Schema, FrameworkError, RuntimePrimitives, MessageLimits; powiązane DTO koperty w Message.ts; walidacja w validation.ts; createResponse osobno |
-| `core/config` | ConfigProvider, ComponentConfig, OperationPolicy, ModuleConfig, FrameworkConfig; prywatne dla pakietu helpery validation.ts |
-| `core/messaging` | OperationRegistry, MessageDispatcher, RouterDispatcher i ServiceDispatcher osobno; współdzielone kontrole w validation.ts |
-| `core/service` | AbstractService, RequestContext, OperationDefinition i wewnętrzny RegisteredHandler |
-| `core/runtime`, `routing`, `persistence`, `transport` | Nazwane klasy AbstractComponent/Router/DatabaseAdapter/Transport oraz małe kontrakty capabilities i endpointu |
-| `adapters/in-memory/src` | InMemoryTransport, FakeDatabaseAdapter, databaseOperation, createInMemoryRuntime; prywatne helpery configuration.ts |
-| `examples/minimal/src` | RecordService, IngressRouter, minimalManifest, schemas i createMinimalApp |
+| `core/protocol/messages` | Immutable modele AbstractMessage, RequestMessage, ResponseMessage, ErrorMessage |
+| `core/protocol/dto` | Oddzielne serializowalne DTO header/routing/payload/transit/envelope |
+| `core/protocol/factories`, `codecs` | MessageFactory oraz AbstractMessageCodec/JsonMessageCodec; jawne przejście model ↔ DTO |
+| `core/protocol/validators` | JsonValidator, EnvelopeValidator i małe leaf helpers; compatibility wrappers w validation.ts |
+| `core/protocol/constants`, `exceptions` | Typy/wersje/pola/adresowanie/kody/bezpieczne komunikaty/limity oraz wyspecjalizowane FrameworkError |
+| `core/config/validators` | Osobne walidatory komponentów, grafu, polityk, modułów i limitów; immutable ConfigProvider |
+| `core/dependencies` | Token, deklaracja, Registry, Resolver, Scope, local/factory providers i lifecycle lease |
+| `core/communication` | OperationContract, ograniczony OperationClient i lokalny CommunicationManager |
+| `core/messaging`, `service` | Kontrolowane dispatchery/rejestr operacji, AbstractService i metadane RequestContext |
+| `core/persistence`, `transport`, `runtime`, `routing` | Abstrakcyjne API i kontrakty; databaseToken egzekwuje scope DB |
+| `adapters/in-memory/src` | Wymienne implementacje transportu/bazy i composition root |
+| `adapters/node-rpc/src` | HTTP receiver/transport, immutable config i walidacja loopback endpointu |
+| `adapters/node-websocket/src` | Peer/server, pending registry, admission limiter, immutable config i loopback address |
+| `examples/minimal/src` | Osobne serwis/router, schematy, manifest i composition root aplikacji |
+| `specification/protocol`, `conformance` | Językowo neutralny profil v1, JSON Schema i wektory zgodności |
+| `benchmarks` | Powtarzalny skrypt pomiarów i surowe lokalne wyniki |
 
-Małe, ściśle związane typy pozostają razem (np. pola koperty); nie powstała klasa dla każdego helpera. WeakMap handlerów jest prywatny w AbstractService.ts. Wewnętrzny accessor jest importowany przez ServiceDispatcher bezpośrednio i nie jest eksportowany z publicznego entry pointu. Manifesty `package.json` nadal dopuszczają tylko dotychczasowe entry pointy.
+Każda istotna klasa, DTO, interfejs, typ lub enum ma nazwany plik. Małe nierozerwalne kontrakty mogą pozostać razem. Katalogi odpowiedzialności powstają wraz z implementacją. Nie tworzymy pustych katalogów ani klas wyłącznie dla opakowania funkcji. Dziedziczenie dotyczy API frameworka; transport, konfiguracja i persistence są komponowane. Strategy tokena zakresuje dostarczoną implementację; Factory tworzy wiadomości i zależności request-scoped. Builder/Transformer dodajemy dopiero przy wykazanej potrzebie.
 
-`npm run check:barrels` analizuje AST plików źródłowych w core/adapters/examples/sdk, pomija dist/node_modules i nie ma wyjątków. Odrzuca deklaracje, inicjalizację, importy z efektem ubocznym i lokalne eksporty w index.ts. Testy obejmują poprawne i niepoprawne przykłady, pełne repo oraz zgodność eksportów runtime z fixture'ami sprzed refaktoru.
+Współdzielone wartości semantyczne należą do domeny: ProtocolFields/MessageType/ProtocolVersion/ErrorCode/AddressScheme/MessageLimitBounds/SafeErrorMessages w protokole, OperationPolicyValues w config, defaults w adapterach. Preferujemy runtime obiekty `as const` i typy wyprowadzone z wartości. Lokalne niepowtarzane literały nie wymagają mechanicznego wydzielania.
 
-Refactor bazuje na main, bez duplikowania niezatwierdzonego governance z PR #1. Po integracji governance trzeba dodać `barrels.test.mjs` do grupy unit w `scripts/run-tests.mjs` oraz zachować `check:barrels` podczas rozwiązania zmian package.json. Nie osłabiać kompletności grup testów. Checker niezależności core z PR #1 został osobno uruchomiony na tym drzewie: 38 modułów, 125 krawędzi, bez cykli i zależności platformowych. Nie skopiowano jego implementacji do tego PR.
+FrameworkError i jego podklasy przechowują diagnostykę wewnętrzną. Stały bezpieczny komunikat wire wybiera kod błędu; nie kopiujemy tekstu wyjątku adaptera lub handlera. parseJson nadal odrzuca instancje klas. Handler otrzymuje wyłącznie zamknięty kontener scoped deps, nigdy globalny rejestr/Env/bindingi. Snapshot konfiguracji nie oznacza zamrażania żywych połączeń; fasady egzekwują zakres i wygaśnięcie.
 
-## Zależności i nowe mechanizmy
+## Automatyczne egzekwowanie
 
-core/dependencies zawiera osobne klasy Token/Registry/Resolver/Scope oraz Local/Factory providers i małe kontrakty. Resolver jest wewnętrzny, dispatcher nie zna DB. databaseToken jest strategią zakresu należącą do persistence. Ważne DTO, walidatory i stałe nowych modułów mają osobne pliki; istniejące leaf helpers nie wymagają sztucznych klas. Integracja zachowała checker core i przypisała testy barrel do unit.
+`npm run check:barrels` analizuje AST źródeł Core/adapters/examples/sdk: indexy tylko re-exports, najwyżej jedna klasa na moduł, nazwa pliku odpowiada klasie, kody FrameworkError pochodzą ze stałych. Testy obejmują odrzucenia i leaf helpers. Fixture eksportów sprawdza zamierzone publiczne API i brak uprzywilejowanych eksportów; aktualizujemy ją świadomie przy dodatkach API.
 
-## Modele, DTO i komunikacja
+ESLint odrzuca importy platform w Core; checker `npm run check:core` niezależnie sprawdza graf importów (także type-only), cykle, escape do adapterów, dynamiczne ładowanie, ambient globals i zależności package/tsconfig. Obecny wynik: 94 moduły, 375 krawędzi. `run-tests.mjs` wymaga pełnego, rozłącznego przypisania testów do grup. Governance z PR #1 oraz AST z PR #3 zachowano wspólnie w PR #4.
 
-protocol/messages zawiera po jednej klasie; dto — nazwane wire DTO; constants — ErrorCode, MessageType i wersje profilu; exceptions — hierarchię FrameworkError; validators — JsonValidator i EnvelopeValidator; codecs i factories — codec oraz MessageFactory. Compatibility wrappers zachowują publiczne funkcje walidacji. Config ma walidatory odpowiedzialności zamiast rosnącego validation.ts. communication zawiera OperationContract, OperationClient i CommunicationManager. AST sprawdza nazwę pliku klasy, jedną klasę na moduł i użycie ErrorCode; brak sztucznych klas dla prostych helperów.
+Kontrole nie dowodzą semantycznej poprawności kontraktu ani nie stanowią sandboxa dla wrogiego kodu działającego w tym samym procesie. Review sprawdza uzasadnienie abstrakcji, odpowiedzialności, hermetyzację i zakres uprawnień.

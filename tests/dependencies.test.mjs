@@ -63,3 +63,7 @@ test('partial acquisition and invalid lease contracts release prior resources', 
  const endpoint=setup({spec:{one:greetingToken,two:greetingToken},bindings:{one:definition('a','greeting.v1',['greet'],'factory'),two:definition('b','greeting.v1',['greet'],'factory')},providers:new Map([['a',good],['b',bad]]),handler:()=>{assert.fail('invalid contract reached handler');}});
  assert.equal((await endpoint.dispatch(request())).header.type,'ERROR');assert.equal(released,2);
 });
+
+test('an explicit null capability declaration is rejected rather than silently defaulted',()=>{
+ assert.throws(()=>setup({spec:{db:databaseToken},bindings:{db:{...definition('a'),capabilities:null}},providers:new Map([['a',new LocalDependencyProvider(databaseToken,db([]))]])}),{code:'CONFIGURATION_ERROR'});
+});

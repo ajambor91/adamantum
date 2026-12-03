@@ -53,3 +53,8 @@ Kontrakty protokołu, bezpieczeństwa, konfiguracji i capabilities rozwijaj w `s
 - Obiektowe modele wiadomości są oddzielone od plain DTO; factory/codec odpowiada za kopertę. Nie osłabiaj parseJson dla instancji klas.
 - Handler dostaje tylko ograniczone deps, nigdy globalny registry/resolver, Env lub bindingi. Zależności i scoped klienci nie są serializowane w envelope.
 - PR #1 i #3 integrować tylko na branchu review; main/release bez automatycznego merge. 08 i09 w zależnych, osobnych przyrostach; Cloudflare wstrzymany.
+
+
+## Punkt wznowienia po implementacji 08/09
+
+Implementacja zależności, modeli/klientów i transportów Node HTTP/WS jest przygotowana w zależnych PR-ach; aktualne numery i dowody znajdują się w IMPLEMENTATION_STATUS.md. Nie implementuj ponownie tych modułów na starym main. Następny krok to review i decyzja właściciela o integracji, z zachowaniem CI i historii. Po stabilizacji modelu planuj wznowienie etapu 2 na zachowanym branchu Cloudflare; Security i późniejsze etapy nadal respektują bramki roadmapy.

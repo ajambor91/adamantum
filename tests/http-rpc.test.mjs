@@ -27,3 +27,9 @@ test('HTTP remote endpoints and malformed bindings cannot be selected by callers
  for(const url of ['https://example.com','http://localhost:80','http://127.0.0.1:80/?credential=secret','http://user:pass@127.0.0.1/'])assert.throws(()=>new HttpRpcTransport(new Map([['b',url]])),{code:'CONFIGURATION_ERROR'});
  assert.throws(()=>parseJson(new HttpRpcTransport(new Map())),{code:'VALIDATION_ERROR'});
 });
+
+test('HTTP configuration is a validated immutable snapshot of caller-owned limits',()=>{
+ const limits={...DEFAULT_LIMITS};const transport=new HttpRpcTransport(new Map(),limits);limits.maxMessageBytes=1;
+ assert.equal(transport.limits.maxMessageBytes,DEFAULT_LIMITS.maxMessageBytes);assert.ok(Object.isFrozen(transport.config));assert.ok(Object.isFrozen(transport.limits));
+ assert.throws(()=>new HttpRpcTransport(new Map(),{...DEFAULT_LIMITS,maxHops:0}),{code:'CONFIGURATION_ERROR'});
+});

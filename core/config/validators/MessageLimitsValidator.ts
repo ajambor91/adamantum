@@ -1,3 +1,4 @@
+import { MessageLimitBounds } from '../../protocol/constants/MessageLimitBounds.js';
 import type { MessageLimits } from '../../protocol/MessageLimits.js';
 import { DEFAULT_LIMITS } from '../../protocol/MessageLimits.js';
 import { exactKeys,jsonObject,positiveInteger } from '../../protocol/validation.js';
@@ -13,8 +14,8 @@ parse(value: unknown): MessageLimits {
     maxHops: positiveInteger(Object.hasOwn(object, 'maxHops') ? object.maxHops : DEFAULT_LIMITS.maxHops, 'maxHops'),
     maxLifetimeMs: positiveInteger(Object.hasOwn(object, 'maxLifetimeMs') ? object.maxLifetimeMs : DEFAULT_LIMITS.maxLifetimeMs, 'maxLifetimeMs'),
   };
-  if (result.maxMessageBytes > 1_048_576 || result.maxJsonDepth > 64 ||
-      result.maxHops > 128 || result.maxLifetimeMs > 86_400_000) {
+  if (result.maxMessageBytes > MessageLimitBounds.maxMessageBytes || result.maxJsonDepth > MessageLimitBounds.maxJsonDepth ||
+      result.maxHops > MessageLimitBounds.maxHops || result.maxLifetimeMs > MessageLimitBounds.maxLifetimeMs) {
     bad('Configured limits exceed the supported v1 bounds');
   }
   return Object.freeze(result);

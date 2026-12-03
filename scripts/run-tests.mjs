@@ -8,6 +8,7 @@ const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const testGroups = Object.freeze({
   unit: Object.freeze([
     'adapters.test.mjs',
+    'conformance.test.mjs',
     'barrels.test.mjs',
     'core-independence.test.mjs',
     'protocol-config.test.mjs',
@@ -15,7 +16,7 @@ export const testGroups = Object.freeze({
     'test-groups.test.mjs',
   ]),
   integration: Object.freeze(['dependencies.test.mjs', 'flow-limits.test.mjs', 'runtime-resources.test.mjs']),
-  e2e: Object.freeze(['http-rpc.test.mjs', 'communication.test.mjs', 'runtime.test.mjs']),
+  e2e: Object.freeze(['websocket.test.mjs', 'http-rpc.test.mjs', 'communication.test.mjs', 'runtime.test.mjs']),
 });
 
 /** Fail before execution if any suite is silently omitted or counted twice. */

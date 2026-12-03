@@ -1,3 +1,4 @@
+import { ProtocolFields } from '../constants/ProtocolFields.js';
 import { ErrorCode } from '../constants/ErrorCode.js';
 import { MessageType } from '../constants/MessageType.js';
 import { JsonContentType,PayloadSchemaVersion,ProtocolVersion } from '../constants/ProtocolVersion.js';
@@ -25,10 +26,9 @@ export class EnvelopeValidator {
   }
   const copy = parseJson(decoded, limits);
   const root = jsonObject(copy, 'envelope');
-  exactKeys(root, ['header', 'routing', 'payload', 'transit']);
+  exactKeys(root, ProtocolFields.Envelope);
   const header = jsonObject(root.header, 'header');
-  exactKeys(header, ['version', 'type', 'messageId', 'createdAt', 'expiresAt',
-    ...(response ? ['correlationId'] : [])]);
+  exactKeys(header, [...ProtocolFields.Header, ...(response ? [ProtocolFields.ResponseCorrelation] : [])]);
   if (header.version !== ProtocolVersion) invalid('Unsupported protocol version');
   if (response ? header.type !== MessageType.Response && header.type !== MessageType.Error : header.type !== MessageType.Request) {
     invalid('Unsupported message type');
@@ -40,19 +40,19 @@ export class EnvelopeValidator {
   if (expiresAt < createdAt || (!response && expiresAt === createdAt) ||
       expiresAt - createdAt > limits.maxLifetimeMs) invalid('Invalid message lifetime');
   const routing = jsonObject(root.routing, 'routing');
-  exactKeys(routing, ['source', 'destination', 'operation', 'operationVersion'], ['replyTo']);
+  exactKeys(routing, ProtocolFields.Routing, ProtocolFields.Reply);
   address(routing.source);
   address(routing.destination);
   identifier(routing.operation, 'operation');
   positiveInteger(routing.operationVersion, 'operation version');
   if (routing.replyTo !== undefined) address(routing.replyTo);
   const payload = jsonObject(root.payload, 'payload');
-  exactKeys(payload, ['schemaVersion', 'contentType', 'data']);
+  exactKeys(payload, ProtocolFields.Payload);
   if (payload.schemaVersion !== PayloadSchemaVersion || payload.contentType !== JsonContentType) {
     invalid('Unsupported payload format');
   }
   const transit = jsonObject(root.transit, 'transit');
-  exactKeys(transit, ['traceId', 'attempt', 'hopCount']);
+  exactKeys(transit, ProtocolFields.Transit);
   identifier(transit.traceId, 'trace ID');
   positiveInteger(transit.attempt, 'attempt', true);
   positiveInteger(transit.hopCount, 'hop count', true);

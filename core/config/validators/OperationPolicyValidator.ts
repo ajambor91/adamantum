@@ -1,3 +1,4 @@
+import { OperationPolicyValues } from '../OperationPolicyValues.js';
 import { DependencyManifestValidator } from '../../dependencies/DependencyManifestValidator.js';
 import { exactKeys,identifier,jsonObject,positiveInteger } from '../../protocol/validation.js';
 import type { ComponentConfig } from '../ComponentConfig.js';
@@ -17,11 +18,11 @@ parse(value: unknown, components: readonly ComponentConfig[]): OperationPolicy {
   }
   // Unsupported requirements never degrade to the minimal policy, even when a
   // module flag is set. Security/queue/gateway implementations arrive later.
-  if (object.access !== 'public') bad('Only explicitly public operations are supported in stage 1');
-  if (object.signing !== 'none') bad('Signing requires a security implementation');
-  if (object.delivery !== 'direct') bad('Queued delivery is not implemented');
-  if (object.response !== 'inline') bad('Egress responses are not implemented');
-  if (object.persistence !== 'none') bad('Message persistence is not implemented');
+  if (object.access !== OperationPolicyValues.Access.Public) bad('Only explicitly public operations are supported in stage 1');
+  if (object.signing !== OperationPolicyValues.Signing.None) bad('Signing requires a security implementation');
+  if (object.delivery !== OperationPolicyValues.Delivery.Direct) bad('Queued delivery is not implemented');
+  if (object.response !== OperationPolicyValues.Response.Inline) bad('Egress responses are not implemented');
+  if (object.persistence !== OperationPolicyValues.Persistence.None) bad('Message persistence is not implemented');
   const binding = identifier(object.binding, 'binding');
   const target = components.find((entry) => entry.identity === binding);
   if (!target) bad('Operation binding does not identify a declared component');

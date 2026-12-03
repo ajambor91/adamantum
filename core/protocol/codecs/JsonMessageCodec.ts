@@ -13,7 +13,9 @@ import { AbstractMessageCodec } from './AbstractMessageCodec.js';
 export class JsonMessageCodec extends AbstractMessageCodec {
   constructor(readonly runtime: RuntimePrimitives, readonly limits: MessageLimits = DEFAULT_LIMITS) { super(); }
   encode(message: AbstractMessage): string {
-    return JSON.stringify(new JsonValidator(this.limits).parse(message.toWire()));
+    const wire = new JsonValidator(this.limits).parse(message.toWire());
+    const validator = new EnvelopeValidator(this.limits);
+    try { return JSON.stringify(validator.response(wire)); } catch { return JSON.stringify(validator.request(wire, this.runtime.now())); }
   }
   decode(input: string): AbstractMessage {
     const validator = new EnvelopeValidator(this.limits);

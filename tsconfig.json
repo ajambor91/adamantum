@@ -12,6 +12,9 @@
     },
     {
       "path": "./adapters/node-rpc"
+    },
+    {
+      "path": "./adapters/node-websocket"
     }
   ]
 }

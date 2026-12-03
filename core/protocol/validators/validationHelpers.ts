@@ -1,3 +1,4 @@
+import { AddressScheme, AddressLimits } from '../constants/AddressScheme.js';
 import { ValidationError } from '../exceptions/ValidationError.js';
 
 export function invalid(message: string): never {
@@ -49,8 +50,8 @@ export function positiveInteger(value: unknown, label: string, allowZero = false
 }
 
 export function address(value: unknown): string {
-  if (typeof value !== 'string' || value.length > 256 ||
-      !/^(?:service|gateway|system|client|topic):\/\/[a-zA-Z0-9][a-zA-Z0-9._:/-]*$/.test(value)) {
+  if (typeof value !== 'string' || value.length > AddressLimits.MaxLength ||
+      !new RegExp('^(?:' + Object.values(AddressScheme).join('|') + ')[a-zA-Z0-9][a-zA-Z0-9._:/-]*$').test(value)) {
     invalid('Invalid logical address');
   }
   return value;

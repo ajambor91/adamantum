@@ -1,8 +1,8 @@
 # 03. Plan implementacji dla agenta
 
-Stan 2026-12-03: **etapy 0 i 1 zrealizowane lokalnie**, wraz z testami. Zakres, wykonane sprawdzenia i ograniczenia: [raport implementacji](06-implementation.md). Etapy 2–6 pozostają planem.
+Stan 2026-12-04: **etapy 0 i 1 zrealizowane lokalnie**, a przyrosty 08/09 przygotowane do review (zależności, komunikacja, rzeczywiste Node HTTP/WS). Zakres, wykonane sprawdzenia i ograniczenia: [raport implementacji](06-implementation.md). Etapy 2–6 pozostają planem.
 
-Aktualizacja kolejności z handoffu: najpierw 1a — refactor plików, następnie po akceptacji 1c — generic operation dependencies (08), potem komunikacja komponentów i realne HTTP/WS (09). Benchmark baseline (06) pozostaje osobnym zadaniem; istniejące pomiary, jeśli powstaną, należy zachować i powtórzyć po zmianach zależności. Cloudflare/D1 jest odłożone, a roboczy kod na `feature/cloudflare-runtime` zachowany. Szczegóły kierunku są w [handoffie](handoff/2026-12-03/00-START-HERE.md), nie są deklaracją zaimplementowanych funkcji.
+Aktualizacja kolejności z handoffu: najpierw 1a — refactor plików, następnie po akceptacji 1c — generic operation dependencies (08), potem komunikacja komponentów i realne HTTP/WS (09). Pierwszy lokalny [benchmark po refaktorze](../benchmarks/README.md) mierzy walidację/codec oraz 1/5/10 hopów; nie ma porównywalnego wyniku sprzed zmian. Cloudflare/D1 jest odłożone, a roboczy kod na `feature/cloudflare-runtime` zachowany. Szczegóły kierunku są w [handoffie](handoff/2026-12-03/00-START-HERE.md); aktualny zakres i kolejność review opisuje [ROADMAP](../ROADMAP.md).
 
 ## Etap 0 — repo i kontrakty
 

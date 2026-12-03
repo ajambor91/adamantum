@@ -12,3 +12,15 @@ const wrong: number = deps.text;
 void wrong;
 
 void spec;
+
+import type { OperationClient } from '../../core/communication/OperationClient.js';
+declare const client: OperationClient<{ readonly id: string }, { readonly name: string }>;
+// @ts-expect-error input type comes from a concrete operation contract
+void client.request({ wrong: true });
+void client.request({id:'one'}).then(result => {
+  const name: string = result.name;
+  void name;
+  // @ts-expect-error output shape must not be a caller-selected assertion
+  const invalid: number = result.name;
+  void invalid;
+});

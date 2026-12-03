@@ -1,3 +1,4 @@
+import { HttpRpcConfig } from './HttpRpcConfig.js';
 import {createServer} from 'node:http';
 import type {Server, IncomingMessage, ServerResponse} from 'node:http';
 import {DEFAULT_LIMITS, EnvelopeValidator, ConfigurationError} from '@adamantum/core';
@@ -7,7 +8,10 @@ import {NodeRpcDefaults} from './NodeRpcDefaults.js';
 export class HttpRpcServer {
   readonly #server: Server;
   #active=0;
-  constructor(readonly endpoint: DispatchEndpoint, readonly limits: MessageLimits = DEFAULT_LIMITS) {
+  readonly config: HttpRpcConfig;
+  get limits(): MessageLimits { return this.config.limits; }
+  constructor(readonly endpoint: DispatchEndpoint, limits: MessageLimits = DEFAULT_LIMITS) {
+    this.config = new HttpRpcConfig(limits);
     if(typeof endpoint?.dispatch!=='function')throw new ConfigurationError('Invalid HTTP receiver');
     this.#server=createServer({requestTimeout:NodeRpcDefaults.TimeoutMs,headersTimeout:NodeRpcDefaults.TimeoutMs,maxHeaderSize:8192},(req,res)=>{void this.receive(req,res);});
     this.#server.maxConnections=NodeRpcDefaults.MaxPending;

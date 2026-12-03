@@ -23,11 +23,14 @@
     "check:core": "node scripts/core-independence.mjs",
     "example": "npm run build && npm run start --workspace @adamantum/example-minimal",
     "check": "npm run check:barrels && npm run lint && npm run typecheck && npm run check:core && npm test && npm run example",
-    "check:barrels": "node scripts/check-barrels.mjs"
+    "check:barrels": "node scripts/check-barrels.mjs",
+    "benchmark": "npm run build && node benchmarks/baseline.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@types/node": "22.19.19",
+    "@types/ws": "8.18.2",
+    "ajv": "8.20.0",
     "eslint": "10.16.0",
     "typescript": "5.9.3",
     "typescript-eslint": "8.66.0"

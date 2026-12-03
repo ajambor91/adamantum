@@ -1,0 +1,313 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://adamantum.dev/specification/protocol/v1/envelope.schema.json",
+  "title": "Adamantum implemented public JSON v1 envelope",
+  "$defs": {
+    "jsonValue": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/jsonValue"
+          }
+        },
+        {
+          "type": "object",
+          "propertyNames": {
+            "not": {
+              "enum": [
+                "__proto__",
+                "prototype",
+                "constructor"
+              ]
+            }
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/jsonValue"
+          }
+        }
+      ]
+    }
+  },
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "header": {
+          "type": "object",
+          "properties": {
+            "version": {
+              "const": 1
+            },
+            "type": {
+              "const": "REQUEST"
+            },
+            "messageId": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$",
+              "maxLength": 128
+            },
+            "createdAt": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "expiresAt": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "version",
+            "type",
+            "messageId",
+            "createdAt",
+            "expiresAt"
+          ],
+          "additionalProperties": false
+        },
+        "routing": {
+          "type": "object",
+          "properties": {
+            "source": {
+              "type": "string",
+              "pattern": "^(?:service|gateway|system|client|topic)://[a-zA-Z0-9][a-zA-Z0-9._:/-]*$",
+              "maxLength": 256
+            },
+            "destination": {
+              "type": "string",
+              "pattern": "^(?:service|gateway|system|client|topic)://[a-zA-Z0-9][a-zA-Z0-9._:/-]*$",
+              "maxLength": 256
+            },
+            "operation": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$",
+              "maxLength": 128
+            },
+            "operationVersion": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "replyTo": {
+              "type": "string",
+              "pattern": "^(?:service|gateway|system|client|topic)://[a-zA-Z0-9][a-zA-Z0-9._:/-]*$",
+              "maxLength": 256
+            }
+          },
+          "required": [
+            "source",
+            "destination",
+            "operation",
+            "operationVersion"
+          ],
+          "additionalProperties": false
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "schemaVersion": {
+              "const": 1
+            },
+            "contentType": {
+              "const": "application/json"
+            },
+            "data": {
+              "$ref": "#/$defs/jsonValue"
+            }
+          },
+          "required": [
+            "schemaVersion",
+            "contentType",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        "transit": {
+          "type": "object",
+          "properties": {
+            "traceId": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$",
+              "maxLength": 128
+            },
+            "attempt": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "hopCount": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "traceId",
+            "attempt",
+            "hopCount"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "header",
+        "routing",
+        "payload",
+        "transit"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "header": {
+          "type": "object",
+          "properties": {
+            "version": {
+              "const": 1
+            },
+            "type": {
+              "enum": [
+                "RESPONSE",
+                "ERROR"
+              ]
+            },
+            "messageId": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$",
+              "maxLength": 128
+            },
+            "createdAt": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "expiresAt": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "correlationId": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$",
+              "maxLength": 128
+            }
+          },
+          "required": [
+            "version",
+            "type",
+            "messageId",
+            "createdAt",
+            "expiresAt",
+            "correlationId"
+          ],
+          "additionalProperties": false
+        },
+        "routing": {
+          "type": "object",
+          "properties": {
+            "source": {
+              "type": "string",
+              "pattern": "^(?:service|gateway|system|client|topic)://[a-zA-Z0-9][a-zA-Z0-9._:/-]*$",
+              "maxLength": 256
+            },
+            "destination": {
+              "type": "string",
+              "pattern": "^(?:service|gateway|system|client|topic)://[a-zA-Z0-9][a-zA-Z0-9._:/-]*$",
+              "maxLength": 256
+            },
+            "operation": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$",
+              "maxLength": 128
+            },
+            "operationVersion": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "replyTo": {
+              "type": "string",
+              "pattern": "^(?:service|gateway|system|client|topic)://[a-zA-Z0-9][a-zA-Z0-9._:/-]*$",
+              "maxLength": 256
+            }
+          },
+          "required": [
+            "source",
+            "destination",
+            "operation",
+            "operationVersion"
+          ],
+          "additionalProperties": false
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "schemaVersion": {
+              "const": 1
+            },
+            "contentType": {
+              "const": "application/json"
+            },
+            "data": {
+              "$ref": "#/$defs/jsonValue"
+            }
+          },
+          "required": [
+            "schemaVersion",
+            "contentType",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        "transit": {
+          "type": "object",
+          "properties": {
+            "traceId": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$",
+              "maxLength": 128
+            },
+            "attempt": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "hopCount": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "traceId",
+            "attempt",
+            "hopCount"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "header",
+        "routing",
+        "payload",
+        "transit"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

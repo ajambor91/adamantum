@@ -1,0 +1,15 @@
+# Public JSON v1 — zaimplementowany profil referencyjny
+
+Normatywny schemat struktury: [envelope.schema.json](envelope.schema.json) (JSON Schema 2020-12). Fixture'y niezależne od TS: [conformance/v1](../../conformance/v1/). Ajv w testach weryfikuje schemat niezależnie od walidatorów Core. Wire nie zawiera klas, funkcji, tokenów DI, bindingów lub uchwytów socketów.
+
+Obsługiwane typy: REQUEST, RESPONSE, ERROR. Header.version = 1, payload.schemaVersion = 1, contentType = application/json. Identyfikatory są ASCII zgodne z wzorcem schematu; logiczne adresy service/gateway/system/client/topic nie są URL-ami do pobrania. Dopuszczalność adresu nie nadaje uprawnień. Zakaz dodatkowych pól na wszystkich sekcjach koperty; dane payload są ograniczonym JSON bez niebezpiecznych kluczy.
+
+Czasy to całkowite milisekundy Unix w zakresie bezpiecznych integerów (<=2^53-1). REQUEST: expiresAt > createdAt, czas życia <= konfiguracja, createdAt <= clock.now (brak tolerancji skew w tym profilu), expiresAt > clock.now. Hop musi być < maxHops. RESPONSE/ERROR: osobny messageId, correlationId żądania; strukturalnie expiresAt >= createdAt. Odbiorca odpowiedzi dodatkowo sprawdza binding/peer, destination/source, operation/version, korelację i deadline oryginalnego requestu. Sama poprawna korelacja nie jest produkcyjnym uwierzytelnieniem.
+
+Domyślne limity: 65536 bajtów UTF-8 całej koperty, depth32, hop16, lifetime60000ms. Limity konfigurowalne w walidowanych granicach, adapter może być węższy. Schemat nie wyraża relacji czasowych, byte length ani głębokości/capabilities/ACL; powyższe reguły runtime są obowiązkowe. HTTP/WS sprawdzają bytes przed decode oraz fatal UTF-8; JSON Validator odrzuca nonfinite numbers, cykle, accessors/prototypy w zwykłych DTO. Wrogi kod JS/proxy wewnątrz procesu nie jest sandboxowany.
+
+Wielkie integer/decimal/money w payload są domenowo definiowanymi stringami; JSON number to skończony binary64. Profil MVP zachowuje dotychczasowe JSON.parse: duplikaty kluczy są tracone przed walidacją i **nie deklarujemy ich wykrywania**. Unpaired Unicode, canonicalization, duplicate-key rejection i security wymagają odrębnego wybranego profilu/wersji, nie cichej zmiany v1. JSON.stringify nie jest JCS.
+
+HTTP 200 może zawierać RESPONSE albo biznesowe ERROR; nie jest dowodem sukcesu biznesowego. Standardowa fabryka ERROR wysyła {code,message} ze stałą bezpieczną wiadomością; diagnostyki wewnętrzne nie są przesyłane. Warstwa strukturalna v1 historycznie dopuszcza JsonValue w data także dla ERROR; klient operacji traktuje ERROR jako porażkę, nie wynik domenowy. Przykładowe bytes/hex to poprawne kodowanie fixture'a, nie jedyny porządek pól ani podpis kanoniczny.
+
+Security/JCS/JWS, claims i podpisy odpowiedzi pozostają projektem [handoff09](../../../docs/handoff/2026-12-03/09-COMMUNICATION-AND-PROTOCOL.md). Brak testów kryptograficznych oznacza brak takiej funkcji; sekcja security jest w obecnym v1 odrzucana. Chronione polityki są odrzucane na starcie, bez fallback. Brak trwałości, ACK/replay/retry/resume i exactly-once.
