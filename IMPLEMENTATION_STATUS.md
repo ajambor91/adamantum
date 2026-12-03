@@ -2,6 +2,8 @@
 
 Aktualizacja: 2026-12-03. Branch: `refactor/core-file-structure`. Baza i ostatni istotny zintegrowany commit: `3e0eff6d97f37bb1b004251ab99f3516cf153dda` (etapy 0–1). Raport jest częścią commita refaktoru i nie podaje własnego SHA.
 
+Opublikowany refactor: `3971d10ca425035586c8c78de204618d1d230fce`, [PR #3](https://github.com/ajambor91/adamantum/pull/3), bez merge. Bieżące uzupełnienie raportu ma osobny commit dokumentacyjny.
+
 ## Aktualna praca
 
 Przeczytano i zachowano dziesięć instrukcji z doc2 w `docs/handoff/2026-12-03`. Wykonano pierwszy wskazany przyrost: refactor plików bez zmiany zachowania. Wyodrębniono nazwane moduły core, adaptera in-memory i przykładu. Indexy są wyłącznie barrelami; rejestr handlerów pozostaje prywatny. Dodano kontrolę AST i testy zgodności publicznych eksportów. Szczegóły: `docs/CODE_STRUCTURE.md`, ADR-007.
