@@ -3,15 +3,23 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "workspaces": ["core", "adapters/*", "sdk/*", "examples/minimal"],
-  "engines": { "node": ">=22.13.0" },
+  "workspaces": [
+    "core",
+    "adapters/*",
+    "sdk/*",
+    "examples/minimal"
+  ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "scripts": {
     "build": "tsc --build --pretty false",
     "typecheck": "tsc --project tsconfig.check.json --pretty false",
     "lint": "eslint . --max-warnings 0",
     "test": "npm run build && node --test --experimental-test-isolation=none tests/*.test.mjs",
     "example": "npm run build && npm run start --workspace @adamantum/example-minimal",
-    "check": "npm run lint && npm run typecheck && npm test"
+    "check": "npm run check:barrels && npm run lint && npm run typecheck && npm test",
+    "check:barrels": "node scripts/check-barrels.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

@@ -1,5 +1,11 @@
 # 04. Rejestr decyzji
 
+## ADR-007 — refactor źródeł przed nowymi mechanizmami (2026-12-03)
+
+Zachowano handoff autora z `doc2` w `docs/handoff/2026-12-03`. Refactor bazuje na aktualnym main `3e0eff6`, bez włączania roboczego Cloudflare. PR governance #1 pozostaje otwarty i nie jest duplikowany ani automatycznie scalany. Porządkowanie plików nie zmienia protokołu, semantyki walidacji ani publicznych eksportów pakietów. Klasy i ważne kontrakty mają nazwane moduły; małe, wspólne kontrakty koperty pozostają grupą w Message.ts, helpery walidacji w modułach validation.ts. Indexy są wyłącznie re-eksportami. WeakMap handlerów pozostaje prywatny w module AbstractService; wewnętrzny accessor nie jest publicznym eksportem pakietu.
+
+Nowa kolejność: najpierw akceptacja struktury, potem osobny refactor zależności (08), następnie komunikacja komponentów i prawdziwe HTTP/WS (09). Projektowy graf konstrukcji pozostaje acykliczny; przyszły graf dozwolonych połączeń może zawierać cykle z ograniczonym budżetem hop/deadline. Connection Manager pozostaje odpowiedzialnością obsługi klientów, Egress opcjonalny; bez obowiązkowego Network Gateway. Szczegóły przyszłych kontraktów i kryptografii pozostają propozycjami handoffu, bez implementacji w tym PR.
+
 ## Ustalone przez autora projektu
 
 - TypeScript; klasy abstrakcyjne i dziedziczenie API frameworka.

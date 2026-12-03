@@ -35,6 +35,8 @@ Szczegóły decyzji: [ADR](docs/04-decisions.md). Zakres, wykonane sprawdzenia i
 
 ## Najpierw przeczytaj
 
+Aktualny kierunek i kolejność prac: [handoff](docs/handoff/2026-12-03/00-START-HERE.md). Układ implementacji: [CODE_STRUCTURE](docs/CODE_STRUCTURE.md). Stan wykonania: [IMPLEMENTATION_STATUS](IMPLEMENTATION_STATUS.md). Źródłowe `index.ts` są wyłącznie barrelami; publiczne importy pakietów pozostają bez zmian.
+
 1. [Architektura i diagramy](docs/01-architecture.md) — widok całego systemu, trzy rodzaje przepływu.
 2. [Profile i konfiguracja](core/config/README.md) — od router → serwis → baza do pełnego mesha.
 3. [Protokół wiadomości](core/protocol/README.md) — wspólny kontrakt i granice zaufania.

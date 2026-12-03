@@ -2,7 +2,7 @@
 
 ## Implementacja etapów 0–1
 
-[`AbstractComponent`](index.ts) przyjmuje wymagany schemat typowanego Env oraz immutable konfigurację komponentu. Env jest walidowany i płytko zamrożony. Composition root jest jawny w [przykładzie](../../examples/minimal/src/index.ts). Endpoint jest zamknięciem dispatchera, bez eksportowania metod serwisu; fabrykę `endpoint(callerIdentity)` wywołuje wyłącznie zaufana konfiguracja runtime. Kontekst requestu powstaje osobno dla każdego wywołania. Kontener IoC, lifecycle hooki, połączenia i kolejka opisane niżej nie są jeszcze zaimplementowane.
+[`AbstractComponent`](AbstractComponent.ts) przyjmuje wymagany schemat typowanego Env oraz immutable konfigurację komponentu. Env jest walidowany i płytko zamrożony. Composition root jest jawny w [przykładzie](../../examples/minimal/src/index.ts). Endpoint jest zamknięciem dispatchera, bez eksportowania metod serwisu; fabrykę `endpoint(callerIdentity)` wywołuje wyłącznie zaufana konfiguracja runtime. Kontekst requestu powstaje osobno dla każdego wywołania. Kontener IoC, lifecycle hooki, połączenia i kolejka opisane niżej nie są jeszcze zaimplementowane.
 
 AbstractComponent: immutable config, identity, logger i jawne zależności. Composition root buduje komponent i adaptery; DependencyContainer odróżnia factory (nowa instancja), singleton per runtime (bez stanu użytkownika) i request scope. Nie cache'uj mutable Entity jako singletona. Runtime kontroluje lifecycle i wstrzykuje context per invocation, nawet przy współbieżności.
 
