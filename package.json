@@ -3,8 +3,15 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "workspaces": ["core", "adapters/*", "sdk/*", "examples/minimal"],
-  "engines": { "node": ">=22.13.0" },
+  "workspaces": [
+    "core",
+    "adapters/*",
+    "sdk/*",
+    "examples/minimal"
+  ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "scripts": {
     "build": "tsc --build --pretty false",
     "typecheck": "tsc --project tsconfig.check.json --pretty false",
@@ -15,7 +22,8 @@
     "test:e2e": "npm run build && node scripts/run-tests.mjs e2e",
     "check:core": "node scripts/core-independence.mjs",
     "example": "npm run build && npm run start --workspace @adamantum/example-minimal",
-    "check": "npm run lint && npm run typecheck && npm run check:core && npm test && npm run example"
+    "check": "npm run check:barrels && npm run lint && npm run typecheck && npm run check:core && npm test && npm run example",
+    "check:barrels": "node scripts/check-barrels.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

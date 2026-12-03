@@ -2,7 +2,7 @@
 
 ## Implementacja etapów 0–1
 
-[`AbstractService`](index.ts) dziedziczy po `AbstractComponent`; chronione `defineOperation` rejestruje wersjonowane handlery i schematy wejścia/wyjścia. [`ServiceDispatcher`](../messaging/index.ts) przechwytuje rejestr przy starcie i niezależnie od routera egzekwuje manifest, tożsamość callera, deadline i schematy. Operacja otrzymuje osobny immutable `RequestContext` oraz adapter bazy tylko przy `dataAccess: direct`. Podklasa nie może zastąpić dispatchera własną publiczną metodą. Dekoratory, repozytorium abstrakcyjne, auth i trwała idempotencja pozostają planem.
+[`AbstractService`](AbstractService.ts) dziedziczy po `AbstractComponent`; chronione `defineOperation` rejestruje wersjonowane handlery i schematy wejścia/wyjścia. [`ServiceDispatcher`](../messaging/index.ts) przechwytuje rejestr przy starcie i niezależnie od routera egzekwuje manifest, tożsamość callera, deadline i schematy. Operacja otrzymuje osobny immutable `RequestContext` oraz adapter bazy tylko przy `dataAccess: direct`. Podklasa nie może zastąpić dispatchera własną publiczną metodą. Dekoratory, repozytorium abstrakcyjne, auth i trwała idempotencja pozostają planem.
 
 `AbstractService` dostarcza lifecycle, kontekst per request, walidację, policy enforcement, dispatch operacji, wstrzykiwane klienty infrastruktury, odpowiedź i błędy. `AbstractRepository` opcjonalnie dostarcza abstrakcję domenowego persistence, ale nie jest obowiązkową warstwą. Programista rozszerza klasę i definiuje własne handlery, nie transport. Dekoratory `@Operation`, `@Public`, `@Authorize`, `@Queued`, `@InjectGateway`, `@Idempotent` są roboczym API; można najpierw użyć jawnego manifestu, żeby uniknąć uzależnienia od konkretnego modelu dekoratorów TS.
 

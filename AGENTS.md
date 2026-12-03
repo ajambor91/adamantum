@@ -1,5 +1,9 @@
 # Instrukcje dla agenta implementującego Adamantum
 
+## Handoff i aktualny priorytet
+
+Przeczytaj [handoff 2026-12-03](docs/handoff/2026-12-03/00-START-HERE.md), w szczególności pliki 01, 08 i 09. Najpierw refactor źródeł bez zmian zachowania; po jego akceptacji osobny refactor zależności operacji, potem komunikacja komponentów i realne transporty. Dalsza rozbudowa Cloudflare jest odłożona; istniejący branch zachowaj. Nie mieszaj tych zadań w jednym PR. Bieżące wyniki i dokładny następny krok zapisuj w IMPLEMENTATION_STATUS.md. Do czasu integracji governance stosuj zasady Git przekazane przez właściciela: osobny branch z aktualnego main, Conventional Commits, push i PR bez automatycznego merge, bez bezpośrednich zmian main/release i bez force push.
+
 ## Cel i ograniczenia
 
 Implementuj framework, nie CMS. TypeScript jest pierwszą implementacją referencyjną; docelowa specyfikacja jest niezależna od języka. CMS jest przyszłą aplikacją referencyjną. Czytaj README, IMPLEMENTATION_STATUS.md, docs i specyfikacje modułów przed zmianami. Dokumenty opisują również przyszłe funkcje; nie przedstawiaj pseudokodu jako działającej implementacji. Nie wdrażaj niczego do chmury i nie twórz zasobów płatnych bez osobnego polecenia. Zgoda na pracę z Git dotyczy wyłącznie repozytorium https://github.com/ajambor91/adamantum; nie zmieniaj innych repozytoriów.

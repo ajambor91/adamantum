@@ -2,6 +2,8 @@
 
 Stan 2026-12-03: **etapy 0 i 1 zrealizowane lokalnie**, wraz z testami. Zakres, wykonane sprawdzenia i ograniczenia: [raport implementacji](06-implementation.md). Etapy 2–6 pozostają planem.
 
+Aktualizacja kolejności z handoffu: najpierw 1a — refactor plików, następnie po akceptacji 1c — generic operation dependencies (08), potem komunikacja komponentów i realne HTTP/WS (09). Benchmark baseline (06) pozostaje osobnym zadaniem; istniejące pomiary, jeśli powstaną, należy zachować i powtórzyć po zmianach zależności. Cloudflare/D1 jest odłożone, a roboczy kod na `feature/cloudflare-runtime` zachowany. Szczegóły kierunku są w [handoffie](handoff/2026-12-03/00-START-HERE.md), nie są deklaracją zaimplementowanych funkcji.
+
 ## Etap 0 — repo i kontrakty
 
 TypeScript strict, monorepo/workspaces opcjonalnie (propozycja npm), lockfile, lint/typecheck/test, ADR. Zdefiniuj pakiety core, adapters/cloudflare, adapters/in-memory, sdk/browser, examples. Dokumentacja aktualizowana wraz z kodem. Nie migruj starego CMS na tym etapie.
