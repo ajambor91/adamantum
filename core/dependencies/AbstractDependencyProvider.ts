@@ -1,7 +1,7 @@
 import type { RequestContext } from '../service/RequestContext.js';
-import type { DependencyToken } from './DependencyToken.js';
 import type { DependencyDefinition } from './DependencyDefinition.js';
 import type { DependencyLease } from './DependencyLease.js';
+import type { DependencyToken } from './DependencyToken.js';
 export abstract class AbstractDependencyProvider<T = unknown> {
   abstract readonly token: DependencyToken<T>;
   abstract readonly kind: DependencyDefinition['provider'];

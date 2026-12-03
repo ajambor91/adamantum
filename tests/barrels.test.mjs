@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { URL } from 'node:url';
-import { barrelErrors, checkBarrels } from '../scripts/check-barrels.mjs';
+import { barrelErrors, checkBarrels, sourceErrors } from '../scripts/check-barrels.mjs';
 
 test('barrel checker accepts static re-exports including types', () => {
   assert.deepEqual(barrelErrors("export { A } from './A.js'; export type { B } from './B.js'; export * from './C.js';"), []);
@@ -24,4 +24,11 @@ test('package runtime exports match the pre-refactor baseline and keep internals
     assert.equal('registeredServiceHandlers' in actual, false);
     await assert.rejects(import(`@adamantum/${name}/internal`), { code: 'ERR_PACKAGE_PATH_NOT_EXPORTED' });
   }
+});
+
+test('source AST checks class ownership and semantic error constants without banning leaf helpers', () => {
+ assert.ok(sourceErrors('export class One {} export class Two {}','One.ts').length);
+ assert.ok(sourceErrors("throw new FrameworkError('VALIDATION_ERROR', 'detail');",'helper.ts').length);
+ assert.deepEqual(sourceErrors('export class Good {}','Good.ts'),[]);
+ assert.deepEqual(sourceErrors('export function helper() { return 1; }','helper.ts'),[]);
 });

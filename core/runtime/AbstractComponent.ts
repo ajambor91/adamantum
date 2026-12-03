@@ -1,6 +1,6 @@
 import type { ComponentConfig } from '../config/ComponentConfig.js';
 import type { ConfigProvider } from '../config/ConfigProvider.js';
-import { FrameworkError } from '../protocol/FrameworkError.js';
+import { ConfigurationError } from '../protocol/exceptions/ConfigurationError.js';
 import type { Schema } from '../protocol/Schema.js';
 
 /** A runtime-scoped component. Request state is passed to handlers separately. */
@@ -19,7 +19,7 @@ export abstract class AbstractComponent<Env = unknown> {
         ? Object.freeze(parsed)
         : parsed;
     } catch {
-      throw new FrameworkError('CONFIGURATION_ERROR', 'Invalid component environment');
+      throw new ConfigurationError('Invalid component environment');
     }
     Object.defineProperty(this, 'identity', { writable: false, configurable: false });
     Object.defineProperty(this, 'config', { writable: false, configurable: false });

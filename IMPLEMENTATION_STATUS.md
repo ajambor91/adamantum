@@ -1,7 +1,7 @@
 # Stan implementacji
 
-2026-12-04; branch refactor/operation-dependencies; baza przygotowanej integracji 6c8ac214 (PR #4, main niezmieniony). Integracja rozwiązuje cztery konflikty #1/#3 i przechodzi 60 testów.
+2026-12-04; branch feature/component-communication. Baza b66861f (zadanie08, PR#5), zależne od przygotowanej integracji #4 (#1+#3); main/release bez zmian.
 
-Zadanie08: jawne typowane dependencies, registry/resolver, local/factory providers, metadata-only RequestContext, fasady dozwolonych operacji i cleanup. API 0.2.0 i lockfile spójne. npm run check: lint/typecheck (w tym @ts-expect-error), core 52 moduły/179 krawędzi, barrel-only, build, 67/67 testów i przykład przechodzą lokalnie na Node26.10.0. Migracja opisana w core/dependencies/README. Nie usunięto dawnych scenariuszy; przystosowano konfigurację do nowego API.
+09 przyrost1: obiektowe modele oddzielone od DTO, factory/codec JSON, klasy validatorów i wyjątków, runtime constants, scoped OperationClient i CommunicationManager. E2E klient→router→A→B→A→klient działa in-memory; trace/deadline/hop globalne. Doprecyzowano outbound vs konstrukcyjne dependencies. Npm run check przechodzi: 71 testów, typy, graf88/340, AST, build i przykład. Bez nowych platformowych importów Core. Przykład nie buduje ręcznie koperty.
 
-Następny krok: zadanie09 na osobnym branchu opartym na tym przetestowanym przyroście, modele/DTO/factory/codec, scoped komunikacja i prawdziwe Node HTTP/WS w osobnych commitach. Brak nowych sieci, kryptografii, benchmarków i deploymentu w08. Cloudflare branch d843971 zachowany i wstrzymany. Nie merge'ować main/release.
+Następny krok09: osobne przyrosty feature/internal-rpc-transport i feature/internal-websocket-transport z prawdziwymi loopback serwerami Node; brak produkcyjnej identity/TLS do czasu Security. Kryptografia i rozszerzony profil wire nie są zaimplementowane. Nie kontynuować Cloudflare (zachowany d843971), nie merge/deploy automatycznie.

@@ -1,5 +1,5 @@
-import { DEFAULT_LIMITS, FrameworkError, parseJson } from '@adamantum/core';
-import type { JsonValue, MessageLimits, Schema } from '@adamantum/core';
+import type { JsonValue,MessageLimits,Schema } from '@adamantum/core';
+import { DEFAULT_LIMITS,ErrorCode,FrameworkError,parseJson } from '@adamantum/core';
 
 export interface FakeDatabaseOperation {
   execute(parameters: JsonValue): Promise<JsonValue>;
@@ -13,7 +13,7 @@ export function databaseOperation<I extends JsonValue, O extends JsonValue>(defi
 }, limits: MessageLimits = DEFAULT_LIMITS): FakeDatabaseOperation {
   if (typeof definition?.input?.parse !== 'function' || typeof definition?.output?.parse !== 'function'
     || typeof definition?.handler !== 'function') {
-    throw new FrameworkError('CONFIGURATION_ERROR', 'Invalid database operation definition');
+    throw new FrameworkError(ErrorCode.CONFIGURATION_ERROR, 'Invalid database operation definition');
   }
   const snapshot = Object.freeze({ ...limits });
   parseJson(null, snapshot);

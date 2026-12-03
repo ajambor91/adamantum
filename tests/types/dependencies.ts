@@ -1,5 +1,5 @@
-import { DependencyToken, databaseToken } from '../../core/index.js';
 import type { ResolvedDependencies } from '../../core/dependencies/DependencySpec.js';
+import { DependencyToken,databaseToken } from '../../core/index.js';
 const token = new DependencyToken('text.v1', (value): value is string => typeof value === 'string', value => value);
 const spec = { db: databaseToken, text: token };
 declare const deps: ResolvedDependencies<typeof spec>;

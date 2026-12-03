@@ -1,5 +1,5 @@
-import { emptyEnv, optionalRecordSchema, recordIdSchema, recordSchema } from './schemas.js';
-import { AbstractService, ConfigProvider, databaseToken } from '@adamantum/core';
+import { AbstractService,ConfigProvider,databaseToken } from '@adamantum/core';
+import { emptyEnv,optionalRecordSchema,recordIdSchema,recordSchema } from './schemas.js';
 
 /** Business handlers inherit API, while transport and database remain replaceable. */
 export class RecordService extends AbstractService<Readonly<Record<string, never>>> {

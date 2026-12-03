@@ -1,7 +1,7 @@
-import type { JsonValue } from '../protocol/JsonValue.js';
 import { DependencyToken } from '../dependencies/DependencyToken.js';
-import type { AbstractDatabaseAdapter } from './AbstractDatabaseAdapter.js';
+import type { JsonValue } from '../protocol/JsonValue.js';
 import { parseJson } from '../protocol/validation.js';
+import type { AbstractDatabaseAdapter } from './AbstractDatabaseAdapter.js';
 export const DATABASE_CONTRACT = 'database.v1';
 export const databaseToken = new DependencyToken<AbstractDatabaseAdapter>(DATABASE_CONTRACT, (value): value is AbstractDatabaseAdapter => {
   if (!value || typeof value !== 'object') return false;

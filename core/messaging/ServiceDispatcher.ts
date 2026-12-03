@@ -3,15 +3,20 @@ import { DependencyResolver } from '../dependencies/DependencyResolver.js';
 import { FrameworkError } from '../protocol/FrameworkError.js';
 import type { ResponseMessage } from '../protocol/Message.js';
 import type { RuntimePrimitives } from '../protocol/RuntimePrimitives.js';
+import { ErrorCode } from '../protocol/constants/ErrorCode.js';
 import { createResponse } from '../protocol/createResponse.js';
-import { parseJson, validateRequest, validateResponse } from '../protocol/validation.js';
-import { registeredServiceHandlers } from '../service/AbstractService.js';
+import { ConfigurationError } from '../protocol/exceptions/ConfigurationError.js';
+import { OperationNotFoundError } from '../protocol/exceptions/OperationNotFoundError.js';
+import { PolicyDeniedError } from '../protocol/exceptions/PolicyDeniedError.js';
+import { ValidationError } from '../protocol/exceptions/ValidationError.js';
+import { parseJson,validateRequest,validateResponse } from '../protocol/validation.js';
 import type { AbstractService } from '../service/AbstractService.js';
+import { registeredServiceHandlers } from '../service/AbstractService.js';
 import type { RegisteredHandler } from '../service/RegisteredHandler.js';
 import type { RequestContext } from '../service/RequestContext.js';
 import type { DispatchEndpoint } from '../transport/DispatchEndpoint.js';
 import { OperationRegistry } from './OperationRegistry.js';
-import { assertDeadline, assertMinimalPolicy, errorResponse } from './validation.js';
+import { assertDeadline,assertMinimalPolicy,errorResponse } from './validation.js';
 
 export interface ServiceDispatcherOptions {
   readonly service: AbstractService;
@@ -32,7 +37,7 @@ export class ServiceDispatcher {
     this.#identity = options.service.identity;
     this.#registry = options.registry;
     if (options.service.config !== this.#registry.provider.component(this.#identity)) {
-      throw new FrameworkError('CONFIGURATION_ERROR', 'Service and dispatcher must share a configuration snapshot');
+      throw new ConfigurationError('Service and dispatcher must share a configuration snapshot');
     }
     this.#runtime = options.runtime;
     this.#resolver = new DependencyResolver(options.dependencies ?? new DependencyRegistry(), options.runtime, this.#registry.provider.config.limits);
@@ -45,13 +50,13 @@ export class ServiceDispatcher {
     for (const policy of policies) {
       assertMinimalPolicy(policy);
       if (!handlers.has(JSON.stringify([policy.operation, policy.version]))) {
-        throw new FrameworkError('CONFIGURATION_ERROR', 'Configured operation has no service handler');
+        throw new ConfigurationError('Configured operation has no service handler');
       }
       this.#resolver.validate(handlers.get(JSON.stringify([policy.operation, policy.version]))!.dependencies, policy.dependencies, options.service.config.dependencies);
     }
     for (const handler of handlers.values()) {
       if (!policies.some((policy) => policy.operation === handler.operation && policy.version === handler.version)) {
-        throw new FrameworkError('CONFIGURATION_ERROR', 'Service handler has no trusted operation policy');
+        throw new ConfigurationError('Service handler has no trusted operation policy');
       }
     }
   }
@@ -64,17 +69,17 @@ export class ServiceDispatcher {
         const policy = this.#registry.resolve(request);
         assertMinimalPolicy(policy);
         if (policy.binding !== this.#identity || !policy.allowedCallers.includes(callerIdentity)) {
-          throw new FrameworkError('POLICY_DENIED', 'Caller is not allowed to invoke this operation');
+          throw new PolicyDeniedError('Caller is not allowed to invoke this operation');
         }
         const handler = this.#handlers.get(JSON.stringify([policy.operation, policy.version]));
         if (handler === undefined) {
-          throw new FrameworkError('OPERATION_NOT_FOUND', 'Operation handler is unavailable');
+          throw new OperationNotFoundError('Operation handler is unavailable');
         }
         let parsedInput;
         try {
           parsedInput = parseJson(handler.parseInput(request.payload.data), this.#registry.provider.config.limits);
         } catch {
-          throw new FrameworkError('VALIDATION_ERROR', 'Operation input is invalid');
+          throw new ValidationError('Operation input is invalid');
         }
         const context: RequestContext = Object.freeze({
           callerIdentity,
@@ -95,14 +100,14 @@ export class ServiceDispatcher {
           output = await handler.invoke(parsedInput, context, scope.dependencies);
         } catch {
           // Handler exceptions may contain credentials or business data, including FrameworkError.
-          throw new FrameworkError('INTERNAL_ERROR', 'Operation failed');
+          throw new FrameworkError(ErrorCode.INTERNAL_ERROR, 'Operation failed');
         }
         assertDeadline(request, this.#runtime);
         let parsedOutput;
         try {
           parsedOutput = parseJson(handler.parseOutput(output), this.#registry.provider.config.limits);
         } catch {
-          throw new FrameworkError('INTERNAL_ERROR', 'Operation produced an invalid response');
+          throw new FrameworkError(ErrorCode.INTERNAL_ERROR, 'Operation produced an invalid response');
         }
         const response = createResponse(request, parsedOutput, this.#runtime, undefined,
           this.#registry.provider.config.limits);

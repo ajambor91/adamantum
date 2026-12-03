@@ -1,6 +1,6 @@
-import type { DependencySpec, ResolvedDependencies } from '../dependencies/DependencySpec.js';
+import type { DependencySpec,ResolvedDependencies } from '../dependencies/DependencySpec.js';
 import { DependencyToken } from '../dependencies/DependencyToken.js';
-import { FrameworkError } from '../protocol/FrameworkError.js';
+import { ConfigurationError } from '../protocol/exceptions/ConfigurationError.js';
 import type { JsonValue } from '../protocol/JsonValue.js';
 import { identifier } from '../protocol/validation.js';
 import { AbstractComponent } from '../runtime/AbstractComponent.js';
@@ -15,13 +15,13 @@ export abstract class AbstractService<Env = unknown> extends AbstractComponent<E
     try {
       identifier(definition.operation, 'operation');
     } catch {
-      throw new FrameworkError('CONFIGURATION_ERROR', 'Invalid operation handler name');
+      throw new ConfigurationError('Invalid operation handler name');
     }
     if (!Number.isSafeInteger(definition.version) || definition.version < 1
       || typeof definition.handler !== 'function'
       || typeof definition.input?.parse !== 'function'
       || typeof definition.output?.parse !== 'function') {
-      throw new FrameworkError('CONFIGURATION_ERROR', 'Invalid operation handler definition');
+      throw new ConfigurationError('Invalid operation handler definition');
     }
     let registered = handlers.get(this);
     if (registered === undefined) {
@@ -30,9 +30,9 @@ export abstract class AbstractService<Env = unknown> extends AbstractComponent<E
     }
     const key = handlerKey(definition.operation, definition.version);
     if (registered.has(key)) {
-      throw new FrameworkError('CONFIGURATION_ERROR', 'Duplicate operation handler');
+      throw new ConfigurationError('Duplicate operation handler');
     }
-    if (!definition.dependencies || typeof definition.dependencies !== 'object' || Array.isArray(definition.dependencies) || Object.values(definition.dependencies).some(token => !(token instanceof DependencyToken))) throw new FrameworkError('CONFIGURATION_ERROR', 'Invalid dependency declaration');
+    if (!definition.dependencies || typeof definition.dependencies !== 'object' || Array.isArray(definition.dependencies) || Object.values(definition.dependencies).some(token => !(token instanceof DependencyToken))) throw new ConfigurationError('Invalid dependency declaration');
     const dependencies = Object.freeze({ ...definition.dependencies });
     const parseInput = definition.input.parse.bind(definition.input);
     const invoke = definition.handler;

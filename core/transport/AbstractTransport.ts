@@ -1,5 +1,5 @@
-import { FrameworkError } from '../protocol/FrameworkError.js';
-import type { RequestMessage, ResponseMessage } from '../protocol/Message.js';
+import { UnsupportedCapabilityError } from '../protocol/exceptions/UnsupportedCapabilityError.js';
+import type { RequestMessage,ResponseMessage } from '../protocol/Message.js';
 import type { TransportCapabilities } from './TransportCapabilities.js';
 
 export abstract class AbstractTransport {
@@ -10,7 +10,7 @@ export abstract class AbstractTransport {
   /** Awaited best-effort delivery, never a durable enqueue. */
   async send(binding: string, message: RequestMessage): Promise<void> {
     if (this.capabilities.send !== true || this.capabilities.request !== true) {
-      throw new FrameworkError('UNSUPPORTED_CAPABILITY', 'Transport does not support send');
+      throw new UnsupportedCapabilityError('Transport does not support send');
     }
     await this.request(binding, message);
   }

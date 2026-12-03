@@ -1,10 +1,10 @@
-import { FrameworkError, identifier } from '@adamantum/core';
+import { ErrorCode,FrameworkError,identifier } from '@adamantum/core';
 
 export function configuredIdentifier(value: unknown): string {
   try {
     return identifier(value);
   } catch {
-    throw new FrameworkError('CONFIGURATION_ERROR', 'Invalid configured operation or binding ID');
+    throw new FrameworkError(ErrorCode.CONFIGURATION_ERROR, 'Invalid configured operation or binding ID');
   }
 }
 

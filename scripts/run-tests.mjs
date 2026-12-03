@@ -15,7 +15,7 @@ export const testGroups = Object.freeze({
     'test-groups.test.mjs',
   ]),
   integration: Object.freeze(['dependencies.test.mjs', 'flow-limits.test.mjs', 'runtime-resources.test.mjs']),
-  e2e: Object.freeze(['runtime.test.mjs']),
+  e2e: Object.freeze(['communication.test.mjs', 'runtime.test.mjs']),
 });
 
 /** Fail before execution if any suite is silently omitted or counted twice. */

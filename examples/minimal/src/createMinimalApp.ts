@@ -1,11 +1,11 @@
+import type { JsonValue,RequestMessage,RuntimePrimitives } from '@adamantum/core';
+import { ConfigProvider,databaseToken,DependencyRegistry,LocalDependencyProvider,MessageFactory,OperationContract,OperationRegistry,RouterDispatcher,ServiceDispatcher } from '@adamantum/core';
+import { createInMemoryRuntime,databaseOperation,FakeDatabaseAdapter,InMemoryTransport } from '@adamantum/in-memory';
 import { IngressRouter } from './IngressRouter.js';
 import { RecordService } from './RecordService.js';
 import { minimalManifest } from './minimalManifest.js';
-import { optionalRecordSchema, recordIdSchema, recordSchema } from './schemas.js';
 import type { RecordData } from './schemas.js';
-import { DependencyRegistry, LocalDependencyProvider, databaseToken, ConfigProvider, OperationRegistry, RouterDispatcher, ServiceDispatcher } from '@adamantum/core';
-import type { JsonValue, RequestMessage, RuntimePrimitives } from '@adamantum/core';
-import { createInMemoryRuntime, databaseOperation, FakeDatabaseAdapter, InMemoryTransport } from '@adamantum/in-memory';
+import { optionalRecordSchema,recordIdSchema,recordSchema } from './schemas.js';
 
 export function createMinimalApp(runtime: RuntimePrimitives = createInMemoryRuntime()) {
   const config = new ConfigProvider(minimalManifest());
@@ -43,25 +43,10 @@ export function createMinimalApp(runtime: RuntimePrimitives = createInMemoryRunt
   });
   const endpoint = router.clientEndpoint({ source: 'client://session/local-demo' });
 
+  const factory = new MessageFactory('client://session/untrusted', runtime);
   function request(operation: string, data: JsonValue): RequestMessage {
-    const now = runtime.now();
-    return {
-      header: {
-        version: 1,
-        type: 'REQUEST',
-        messageId: runtime.nextId(),
-        createdAt: now,
-        expiresAt: now + 30_000,
-      },
-      routing: {
-        source: 'client://session/untrusted',
-        destination: 'service://records',
-        operation,
-        operationVersion: 1,
-      },
-      payload: { schemaVersion: 1, contentType: 'application/json', data },
-      transit: { traceId: runtime.nextId(), attempt: 0, hopCount: 0 },
-    };
+    const input = operation === 'records.read' ? recordIdSchema : recordSchema;
+    return factory.request(new OperationContract('service://records', operation, 1, input, optionalRecordSchema), input.parse(data)).toWire();
   }
 
   return Object.freeze({ config, endpoint, request });

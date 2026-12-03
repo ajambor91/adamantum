@@ -1,4 +1,4 @@
-import { FrameworkError } from '../protocol/FrameworkError.js';
+import { ConfigurationError } from '../protocol/exceptions/ConfigurationError.js';
 import { AbstractDependencyProvider } from './AbstractDependencyProvider.js';
 import { DependencyProviderKind } from './DependencyDefinition.js';
 import type { DependencyToken } from './DependencyToken.js';
@@ -11,7 +11,7 @@ export class LocalDependencyProvider<T> extends AbstractDependencyProvider<T> {
   }
   validate(): void {
     try { if (this.token.validate(this.#value)) return; } catch { /* Invalid resource validators never leak their diagnostics. */ }
-    throw new FrameworkError('CONFIGURATION_ERROR', 'Invalid local dependency');
+    throw new ConfigurationError('Invalid local dependency');
   }
   async acquire() { return Object.freeze({ value: this.#value }); }
 }

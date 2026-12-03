@@ -1,4 +1,4 @@
-import { FrameworkError } from '../protocol/FrameworkError.js';
+import { ConfigurationError } from '../protocol/exceptions/ConfigurationError.js';
 import { identifier } from '../protocol/validation.js';
 import { AbstractDependencyProvider } from './AbstractDependencyProvider.js';
 export class DependencyRegistry {
@@ -8,18 +8,18 @@ export class DependencyRegistry {
     const providers = new Map(entries);
     for (const [binding, provider] of providers) {
       identifier(binding, 'dependency binding');
-      if (!(provider instanceof AbstractDependencyProvider)) throw new FrameworkError('CONFIGURATION_ERROR', 'Invalid dependency provider');
+      if (!(provider instanceof AbstractDependencyProvider)) throw new ConfigurationError('Invalid dependency provider');
       provider.validate();
-      if (Object.values(provider.capabilities).some(value => typeof value !== 'boolean')) throw new FrameworkError('CONFIGURATION_ERROR', 'Invalid provider capabilities');
+      if (Object.values(provider.capabilities).some(value => typeof value !== 'boolean')) throw new ConfigurationError('Invalid provider capabilities');
       const previous = tokens.get(provider.token.id);
-      if (previous && previous !== provider.token) throw new FrameworkError('CONFIGURATION_ERROR', 'Ambiguous dependency contract');
+      if (previous && previous !== provider.token) throw new ConfigurationError('Ambiguous dependency contract');
       tokens.set(provider.token.id, provider.token);
     }
     this.#providers = providers; Object.freeze(this);
   }
   get(binding: string): AbstractDependencyProvider {
     const provider = this.#providers.get(binding);
-    if (!provider) throw new FrameworkError('CONFIGURATION_ERROR', 'Dependency binding unavailable');
+    if (!provider) throw new ConfigurationError('Dependency binding unavailable');
     return provider;
   }
 }

@@ -1,8 +1,10 @@
+import { MessageType } from './constants/MessageType.js';
+import { JsonContentType,PayloadSchemaVersion,ProtocolVersion } from './constants/ProtocolVersion.js';
 import type { ErrorCode } from './FrameworkError.js';
 import type { JsonValue } from './JsonValue.js';
-import type { RequestMessage, ResponseMessage } from './Message.js';
-import { DEFAULT_LIMITS } from './MessageLimits.js';
+import type { RequestMessage,ResponseMessage } from './Message.js';
 import type { MessageLimits } from './MessageLimits.js';
+import { DEFAULT_LIMITS } from './MessageLimits.js';
 import type { RuntimePrimitives } from './RuntimePrimitives.js';
 import { parseJson } from './validation.js';
 
@@ -16,8 +18,8 @@ export function createResponse(
   const now = runtime.now();
   return parseJson({
     header: {
-      version: 1,
-      type: error ? 'ERROR' : 'RESPONSE',
+      version: ProtocolVersion,
+      type: error ? MessageType.Error : MessageType.Response,
       messageId: runtime.nextId(),
       correlationId: request.header.messageId,
       createdAt: now,
@@ -29,7 +31,7 @@ export function createResponse(
       operation: request.routing.operation,
       operationVersion: request.routing.operationVersion,
     },
-    payload: { schemaVersion: 1, contentType: 'application/json', data: error ? { ...error } : data },
+    payload: { schemaVersion: PayloadSchemaVersion, contentType: JsonContentType, data: error ? { ...error } : data },
     transit: { ...request.transit },
   }, limits) as unknown as ResponseMessage;
 }

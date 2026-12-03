@@ -21,3 +21,7 @@ Refactor bazuje na main, bez duplikowania niezatwierdzonego governance z PR #1. 
 ## Zależności i nowe mechanizmy
 
 core/dependencies zawiera osobne klasy Token/Registry/Resolver/Scope oraz Local/Factory providers i małe kontrakty. Resolver jest wewnętrzny, dispatcher nie zna DB. databaseToken jest strategią zakresu należącą do persistence. Ważne DTO, walidatory i stałe nowych modułów mają osobne pliki; istniejące leaf helpers nie wymagają sztucznych klas. Integracja zachowała checker core i przypisała testy barrel do unit.
+
+## Modele, DTO i komunikacja
+
+protocol/messages zawiera po jednej klasie; dto — nazwane wire DTO; constants — ErrorCode, MessageType i wersje profilu; exceptions — hierarchię FrameworkError; validators — JsonValidator i EnvelopeValidator; codecs i factories — codec oraz MessageFactory. Compatibility wrappers zachowują publiczne funkcje walidacji. Config ma walidatory odpowiedzialności zamiast rosnącego validation.ts. communication zawiera OperationContract, OperationClient i CommunicationManager. AST sprawdza nazwę pliku klasy, jedną klasę na moduł i użycie ErrorCode; brak sztucznych klas dla prostych helperów.

@@ -1,10 +1,12 @@
 import type { OperationPolicy } from '../config/OperationPolicy.js';
 import { FrameworkError } from '../protocol/FrameworkError.js';
-import type { ErrorCode } from '../protocol/FrameworkError.js';
-import type { RequestMessage, ResponseMessage } from '../protocol/Message.js';
+import type { RequestMessage,ResponseMessage } from '../protocol/Message.js';
 import type { MessageLimits } from '../protocol/MessageLimits.js';
 import type { RuntimePrimitives } from '../protocol/RuntimePrimitives.js';
+import { ErrorCode } from '../protocol/constants/ErrorCode.js';
 import { createResponse } from '../protocol/createResponse.js';
+import { DeadlineExceededError } from '../protocol/exceptions/DeadlineExceededError.js';
+import { PolicyDeniedError } from '../protocol/exceptions/PolicyDeniedError.js';
 import type { AbstractTransport } from '../transport/AbstractTransport.js';
 
 const safeMessages: Readonly<Record<ErrorCode, string>> = Object.freeze({
@@ -27,7 +29,7 @@ export function errorResponse(
 ): ResponseMessage {
   const code = error instanceof FrameworkError && Object.hasOwn(safeMessages, error.code)
     ? error.code
-    : 'INTERNAL_ERROR';
+    : ErrorCode.INTERNAL_ERROR;
   return createResponse(request, null, runtime, { code, message: safeMessages[code] }, limits);
 }
 
@@ -36,13 +38,13 @@ export function assertMinimalPolicy(policy: OperationPolicy): void {
   if (policy.access !== 'public' || policy.signing !== 'none'
     || policy.delivery !== 'direct' || policy.response !== 'inline'
     || policy.persistence !== 'none') {
-    throw new FrameworkError('POLICY_DENIED', 'Operation requires an unsupported policy');
+    throw new PolicyDeniedError('Operation requires an unsupported policy');
   }
 }
 
 export function assertDeadline(request: RequestMessage, runtime: RuntimePrimitives): void {
   if (runtime.now() >= request.header.expiresAt) {
-    throw new FrameworkError('DEADLINE_EXCEEDED', 'Message deadline exceeded');
+    throw new DeadlineExceededError('Message deadline exceeded');
   }
 }
 

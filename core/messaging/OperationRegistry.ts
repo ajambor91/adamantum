@@ -1,6 +1,7 @@
 import type { ConfigProvider } from '../config/ConfigProvider.js';
 import type { OperationPolicy } from '../config/OperationPolicy.js';
-import { FrameworkError } from '../protocol/FrameworkError.js';
+import { ConfigurationError } from '../protocol/exceptions/ConfigurationError.js';
+import { OperationNotFoundError } from '../protocol/exceptions/OperationNotFoundError.js';
 import type { RequestMessage } from '../protocol/Message.js';
 
 const operationKey = (destination: string, operation: string, version: number): string =>
@@ -16,7 +17,7 @@ export class OperationRegistry {
     for (const policy of provider.config.operations) {
       const key = operationKey(policy.destination, policy.operation, policy.version);
       if (this.#operations.has(key)) {
-        throw new FrameworkError('CONFIGURATION_ERROR', 'Duplicate operation policy');
+        throw new ConfigurationError('Duplicate operation policy');
       }
       this.#operations.set(key, policy);
     }
@@ -28,7 +29,7 @@ export class OperationRegistry {
       request.routing.destination, request.routing.operation, request.routing.operationVersion,
     ));
     if (policy === undefined) {
-      throw new FrameworkError('OPERATION_NOT_FOUND', 'Operation is not registered');
+      throw new OperationNotFoundError('Operation is not registered');
     }
     return policy;
   }

@@ -1,13 +1,14 @@
-import { FrameworkError } from '../protocol/FrameworkError.js';
+import { ConfigurationError } from '../protocol/exceptions/ConfigurationError.js';
+import { PolicyDeniedError } from '../protocol/exceptions/PolicyDeniedError.js';
 import type { ResponseMessage } from '../protocol/Message.js';
 import type { RuntimePrimitives } from '../protocol/RuntimePrimitives.js';
-import { address, validateRequest } from '../protocol/validation.js';
+import { address,validateRequest } from '../protocol/validation.js';
 import type { AbstractRouter } from '../routing/AbstractRouter.js';
 import type { AbstractTransport } from '../transport/AbstractTransport.js';
 import type { DispatchEndpoint } from '../transport/DispatchEndpoint.js';
 import { MessageDispatcher } from './MessageDispatcher.js';
 import { OperationRegistry } from './OperationRegistry.js';
-import { assertMinimalPolicy, errorResponse } from './validation.js';
+import { assertMinimalPolicy,errorResponse } from './validation.js';
 
 export interface ClientEndpointContext {
   readonly source: string;
@@ -32,7 +33,7 @@ export class RouterDispatcher {
     this.#identity = options.router.identity;
     this.#registry = options.registry;
     if (options.router.config !== this.#registry.provider.component(this.#identity)) {
-      throw new FrameworkError('CONFIGURATION_ERROR', 'Router and dispatcher must share a configuration snapshot');
+      throw new ConfigurationError('Router and dispatcher must share a configuration snapshot');
     }
     this.#runtime = options.runtime;
     this.#messages = new MessageDispatcher({
@@ -45,7 +46,7 @@ export class RouterDispatcher {
       if (!policy.allowedCallers.includes(this.#identity)) continue;
       assertMinimalPolicy(policy);
       if (!dependencies.includes(policy.binding)) {
-        throw new FrameworkError('CONFIGURATION_ERROR', 'Router target is not a declared dependency');
+        throw new ConfigurationError('Router target is not a declared dependency');
       }
       this.#messages.assertAvailable(policy);
     }
@@ -56,15 +57,15 @@ export class RouterDispatcher {
     let replyTo: string | undefined;
     try {
       if (context === null || typeof context !== 'object' || Array.isArray(context)) {
-        throw new FrameworkError('CONFIGURATION_ERROR', 'Invalid client endpoint context');
+        throw new ConfigurationError('Invalid client endpoint context');
       }
       source = address(context.source);
       replyTo = context.replyTo === undefined ? undefined : address(context.replyTo);
       if (!source.startsWith('client://') || (replyTo !== undefined && !replyTo.startsWith('client://'))) {
-        throw new FrameworkError('CONFIGURATION_ERROR', 'Invalid client endpoint address');
+        throw new ConfigurationError('Invalid client endpoint address');
       }
     } catch {
-      throw new FrameworkError('CONFIGURATION_ERROR', 'Invalid trusted client endpoint context');
+      throw new ConfigurationError('Invalid trusted client endpoint context');
     }
     // Capture values so mutating a caller-owned context object cannot redirect a response.
     const dispatch = async (input: unknown): Promise<ResponseMessage> => {
@@ -87,7 +88,7 @@ export class RouterDispatcher {
         assertMinimalPolicy(policy);
         if (!policy.allowedCallers.includes(this.#identity)
           || !this.#registry.provider.component(this.#identity).dependencies.includes(policy.binding)) {
-          throw new FrameworkError('POLICY_DENIED', 'Router is not allowed to invoke this operation');
+          throw new PolicyDeniedError('Router is not allowed to invoke this operation');
         }
         return await this.#messages.dispatch(policy, request);
       } catch (error) {
