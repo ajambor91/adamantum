@@ -15,8 +15,9 @@ export default tseslint.config(
     files: ['core/**/*.ts'],
     rules: {
       'no-restricted-imports': ['error', {
+        paths: builtinModules.map(name => ({ name, message: 'Core must not import a Node builtin.' })),
         patterns: [
-          { group: [...builtinModules, 'node:*', '@cloudflare/*', 'cloudflare:*', '@adamantum/in-memory', '@adamantum/cloudflare', '@adamantum/browser', '../adapters/**', '../../adapters/**', '../sdk/**', '../../sdk/**'], message: 'Core must remain independent of runtime adapters and platform APIs.' },
+          { group: ['node:*', '@cloudflare/*', 'cloudflare:*', '@adamantum/in-memory', '@adamantum/cloudflare', '@adamantum/browser', '../adapters/**', '../../adapters/**', '../sdk/**', '../../sdk/**'], message: 'Core must remain independent of runtime adapters and platform APIs.' },
         ],
       }],
     },

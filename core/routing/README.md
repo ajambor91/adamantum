@@ -2,7 +2,7 @@
 
 ## Implementacja etapów 0–1
 
-[`AbstractRouter`](index.ts) jest rozszerzalną bazą komponentu. [`RouterDispatcher`](../messaging/index.ts) waliduje wejście, przypisuje zaufane `source`/`replyTo`/transit, rozwiązuje operację w `OperationRegistry`, sprawdza zależności i wywołuje transport wskazany manifestem. Obsługuje wyłącznie jawnie publiczne operacje service z odpowiedzią inline. Egress, balancer, shardy i discovery opisane poniżej są poza zakresem.
+[`AbstractRouter`](AbstractRouter.ts) jest rozszerzalną bazą komponentu. [`RouterDispatcher`](../messaging/index.ts) waliduje wejście, przypisuje zaufane `source`/`replyTo`/transit, rozwiązuje operację w `OperationRegistry`, sprawdza zależności i wywołuje transport wskazany manifestem. Obsługuje wyłącznie jawnie publiczne operacje service z odpowiedzią inline. Egress, balancer, shardy i discovery opisane poniżej są poza zakresem.
 
 `AbstractRouter`: walidacja wejścia, lookup operacji, przygotowanie zaufanego context i replyTo, wywołanie Auth jeśli wymagany, dispatch według polityki. `IngressRouter` przyjmuje klienta, `EgressRouter` dostarcza odpowiedź na podstawie zaufanego adresu sesji. `AbstractBalancer` wybiera cel w granicach dopuszczonych przez rejestr. Strategia: RoundRobin, consistent hash, adaptive; bez balancera deterministyczny binding.
 
