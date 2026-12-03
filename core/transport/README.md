@@ -2,7 +2,7 @@
 
 ## Implementacja etapów 0–1
 
-[`AbstractTransport`](index.ts) deklaruje capabilities request/send/durable i operuje na narrow `DispatchEndpoint.dispatch`. Dostępny [`InMemoryTransport`](../../adapters/in-memory/src/index.ts) posiada zamkniętą mapę bindingów i kopiuje JSON na granicy wywołania. Request jest wymagany dla inline; send jest oczekiwanym best-effort, bez trwałości. Inne transporty w poniższej tabeli są planem. Własny adapter może zastąpić implementację bez zmiany handlera; test conformance sprawdza również alternatywny transport.
+[`AbstractTransport`](AbstractTransport.ts) deklaruje capabilities request/send/durable i operuje na narrow `DispatchEndpoint.dispatch`. Dostępny [`InMemoryTransport`](../../adapters/in-memory/src/InMemoryTransport.ts) posiada zamkniętą mapę bindingów i kopiuje JSON na granicy wywołania. Request jest wymagany dla inline; send jest oczekiwanym best-effort, bez trwałości. Inne transporty w poniższej tabeli są planem. Własny adapter może zastąpić implementację bez zmiany handlera; test conformance sprawdza również alternatywny transport.
 
 AbstractTransport definiuje wspólny kontrakt i capabilities; konkretne adaptery implementują tylko wspierane operacje. Kompozycja z MessagingClient zamiast zależności od konkretnego runtime.
 
