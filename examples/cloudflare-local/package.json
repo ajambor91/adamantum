@@ -1,0 +1,10 @@
+{
+  "name": "@adamantum/example-cloudflare-local",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@adamantum/core": "0.1.0",
+    "@adamantum/cloudflare": "0.1.0"
+  }
+}

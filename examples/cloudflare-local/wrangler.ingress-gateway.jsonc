@@ -1,0 +1,21 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "adamantum-local-ingress-gateway",
+  "main": "src/ingress-gateway.ts",
+  "compatibility_date": "2026-11-29",
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": {
+    "enabled": false
+  },
+  "dev": {
+    "ip": "127.0.0.1"
+  },
+  "services": [
+    {
+      "binding": "RECORDS",
+      "service": "adamantum-local-service-gateway",
+      "entrypoint": "RecordsFromIngress"
+    }
+  ]
+}

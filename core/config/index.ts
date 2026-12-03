@@ -43,12 +43,25 @@ export interface ModuleConfig {
   readonly messageStore: boolean;
 }
 
+/** Private infrastructure operations; these never enter the public operation registry. */
+export interface GatewayOperationPolicy {
+  readonly destination: string;
+  readonly operation: string;
+  readonly version: number;
+  readonly binding: string;
+  readonly database: string;
+  readonly adapterOperation: string;
+  readonly allowedCallers: readonly string[];
+  readonly userContext: 'not-required';
+}
+
 export interface FrameworkConfig {
   readonly version: string;
   readonly modules: ModuleConfig;
   readonly limits: MessageLimits;
   readonly components: readonly ComponentConfig[];
   readonly operations: readonly OperationPolicy[];
+  readonly gatewayOperations: readonly GatewayOperationPolicy[];
 }
 
 const MODULES = [
@@ -74,7 +87,7 @@ function modules(value: unknown): ModuleConfig {
   for (const name of MODULES) {
     const enabled = Object.hasOwn(object, name) ? object[name] : false;
     if (typeof enabled !== 'boolean') bad('Module flags must be booleans');
-    if (enabled) bad('Optional modules are not implemented in stages 0–1');
+    if (enabled && name !== 'databaseGateway') bad('This optional module is not implemented');
     result[name] = enabled;
   }
   return Object.freeze(result) as unknown as ModuleConfig;
@@ -123,7 +136,12 @@ function assertAcyclic(components: readonly ComponentConfig[]): void {
   for (const entry of components) visit(entry.identity);
 }
 
-function policy(value: unknown, components: readonly ComponentConfig[]): OperationPolicy {
+function policy(
+  value: unknown,
+  components: readonly ComponentConfig[],
+  configuredModules: ModuleConfig,
+  gateways: readonly GatewayOperationPolicy[],
+): OperationPolicy {
   const object = jsonObject(value, 'operation policy');
   exactKeys(object, [
     'destination', 'operation', 'version', 'access', 'signing', 'delivery', 'dataAccess',
@@ -134,14 +152,14 @@ function policy(value: unknown, components: readonly ComponentConfig[]): Operati
     bad('Operations must target a logical service address');
   }
   // Unsupported requirements never degrade to the minimal policy, even when a
-  // module flag is set. Security/queue/gateway implementations arrive later.
-  if (object.access !== 'public') bad('Only explicitly public operations are supported in stage 1');
+  // module flag is set. Security and queue implementations arrive later.
+  if (object.access !== 'public') bad('Only explicitly public business operations are supported');
   if (object.signing !== 'none') bad('Signing requires a security implementation');
   if (object.delivery !== 'direct') bad('Queued delivery is not implemented');
   if (object.response !== 'inline') bad('Egress responses are not implemented');
   if (object.persistence !== 'none') bad('Message persistence is not implemented');
-  if (object.dataAccess !== 'none' && object.dataAccess !== 'direct') {
-    bad('Only none/direct database access is supported');
+  if (object.dataAccess !== 'none' && object.dataAccess !== 'direct' && object.dataAccess !== 'gateway') {
+    bad('Unsupported database access policy');
   }
   const binding = identifier(object.binding, 'binding');
   const target = components.find((entry) => entry.identity === binding);
@@ -151,9 +169,14 @@ function policy(value: unknown, components: readonly ComponentConfig[]): Operati
     bad('Allowed caller does not identify a declared component');
   }
   let database: string | undefined;
-  if (object.dataAccess === 'direct') {
+  if (object.dataAccess === 'direct' || object.dataAccess === 'gateway') {
     database = identifier(object.database, 'database dependency');
     if (!target.dependencies.includes(database)) bad('Database dependency is not declared by the component');
+    if (object.dataAccess === 'gateway'
+      && (!configuredModules.databaseGateway
+        || !gateways.some((entry) => entry.binding === database && entry.allowedCallers.includes(binding)))) {
+      bad('Gateway access requires a declared gateway and a policy granting this service access');
+    }
   } else if (Object.hasOwn(object, 'database')) {
     bad('An operation without data access cannot select a database');
   }
@@ -174,6 +197,43 @@ function policy(value: unknown, components: readonly ComponentConfig[]): Operati
   });
 }
 
+function gatewayPolicy(value: unknown, components: readonly ComponentConfig[]): GatewayOperationPolicy {
+  const object = jsonObject(value, 'gateway operation policy');
+  exactKeys(object, [
+    'destination', 'operation', 'version', 'binding', 'database', 'adapterOperation',
+    'allowedCallers', 'userContext',
+  ]);
+  if (typeof object.destination !== 'string'
+    || !/^gateway:\/\/[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/.test(object.destination)) {
+    bad('Gateway operations must target a logical gateway address');
+  }
+  if (object.userContext !== 'not-required') {
+    bad('Gateway operations requiring user context need a delegated capability implementation');
+  }
+  const binding = identifier(object.binding, 'gateway binding');
+  const target = components.find((entry) => entry.identity === binding);
+  if (!target) bad('Gateway binding does not identify a declared component');
+  const database = identifier(object.database, 'gateway database dependency');
+  if (!target.dependencies.includes(database)) bad('Gateway database dependency is not declared');
+  const allowedCallers = strings(object.allowedCallers, 'gateway caller', true);
+  for (const caller of allowedCallers) {
+    const component = components.find((entry) => entry.identity === caller);
+    if (!component || !component.dependencies.includes(binding)) {
+      bad('Gateway caller must declare the gateway as a dependency');
+    }
+  }
+  return Object.freeze({
+    destination: object.destination,
+    operation: identifier(object.operation, 'gateway operation'),
+    version: positiveInteger(object.version, 'gateway operation version'),
+    binding,
+    database,
+    adapterOperation: identifier(object.adapterOperation, 'database adapter operation'),
+    allowedCallers,
+    userContext: object.userContext,
+  });
+}
+
 /** A validated, immutable configuration snapshot local to one composition root. */
 export class ConfigProvider {
   readonly config: FrameworkConfig;
@@ -181,7 +241,7 @@ export class ConfigProvider {
   constructor(input: unknown) {
     try {
       const object = jsonObject(parseJson(input, { maxMessageBytes: 1_048_576, maxJsonDepth: 32 }), 'config');
-      exactKeys(object, ['version', 'components', 'operations'], ['modules', 'limits']);
+      exactKeys(object, ['version', 'components', 'operations'], ['modules', 'limits', 'gatewayOperations']);
       if (!Array.isArray(object.components) || object.components.length === 0) bad('Components are required');
       if (!Array.isArray(object.operations) || object.operations.length === 0) bad('Operations are required');
       const components = Object.freeze(object.components.map(component));
@@ -189,15 +249,27 @@ export class ConfigProvider {
         bad('Duplicate component identity');
       }
       assertAcyclic(components);
-      const operations = Object.freeze(object.operations.map((entry: unknown) => policy(entry, components)));
+      const configuredModules = modules(object.modules);
+      const rawGatewayOperations = Object.hasOwn(object, 'gatewayOperations') ? object.gatewayOperations : [];
+      if (!Array.isArray(rawGatewayOperations)) bad('Gateway operations must be an array');
+      const gatewayOperations = Object.freeze(rawGatewayOperations.map((entry: unknown) => gatewayPolicy(entry, components)));
+      if (configuredModules.databaseGateway !== (gatewayOperations.length > 0)) {
+        bad('Database gateway module and explicit gateway operations must be configured together');
+      }
+      const gatewayKeys = gatewayOperations.map((entry) => JSON.stringify([entry.destination, entry.operation, entry.version]));
+      if (new Set(gatewayKeys).size !== gatewayKeys.length) bad('Duplicate gateway operation identity');
+      const operations = Object.freeze(object.operations.map((entry: unknown) => policy(
+        entry, components, configuredModules, gatewayOperations,
+      )));
       const keys = operations.map((entry) => JSON.stringify([entry.destination, entry.operation, entry.version]));
       if (new Set(keys).size !== keys.length) bad('Duplicate operation identity');
       this.config = Object.freeze({
         version: identifier(object.version, 'config version'),
-        modules: modules(object.modules),
+        modules: configuredModules,
         limits: messageLimits(object.limits),
         components,
         operations,
+        gatewayOperations,
       });
       Object.freeze(this);
     } catch (error) {
