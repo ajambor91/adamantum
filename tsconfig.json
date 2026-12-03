@@ -3,6 +3,8 @@
   "references": [
     { "path": "./core" },
     { "path": "./adapters/in-memory" },
-    { "path": "./examples/minimal" }
+    { "path": "./adapters/cloudflare" },
+    { "path": "./examples/minimal" },
+    { "path": "./examples/cloudflare-local" }
   ]
 }

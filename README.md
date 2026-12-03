@@ -25,7 +25,8 @@ npm run example
 | `@adamantum/core` | Protokół v1, `ConfigProvider`, `OperationRegistry`, `AbstractComponent`, `AbstractRouter`, `AbstractService`, dispatchery oraz kontrakty transportu i bazy |
 | `@adamantum/in-memory` | `InMemoryTransport`, `FakeDatabaseAdapter`, rejestracja operacji bazy i lokalne zegar/identyfikatory |
 | `@adamantum/example-minimal` | [Przykład read/write](examples/minimal/src/index.ts), osobny od frameworka |
-| `@adamantum/cloudflare`, `@adamantum/browser` | Zarezerwowane workspace; bez implementacji i eksportów runtime |
+| `@adamantum/cloudflare` | Roboczy etap 2: RPC, D1 direct/gateway; testy rzeczywistego runtime jeszcze niegotowe |
+| `@adamantum/browser` | Zarezerwowany workspace; bez implementacji i eksportów runtime |
 
 Serwis dziedziczy po `AbstractService` i rejestruje handler przez chronione `defineOperation`, podając wersję oraz schematy wejścia i wyjścia. Schemat implementuje `Schema<T>.parse(unknown): T` i odrzuca błędne dane. Manifest określa pełną politykę każdej operacji. Composition root przekazuje wspólną, immutable konfigurację do routera i serwisu, następnie łączy `ServiceDispatcher.endpoint('ingress')` ze statycznym bindingiem transportu. Klient otrzymuje wyłącznie `RouterDispatcher.clientEndpoint(...).dispatch(...)`.
 

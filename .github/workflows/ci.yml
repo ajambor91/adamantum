@@ -33,6 +33,8 @@ jobs:
           cache-dependency-path: package-lock.json
       - name: Install locked dependencies
         run: npm ci
+      - name: Verify generated Cloudflare binding types
+        run: npm run check:cloudflare-types
       - name: Lint
         run: npm run lint
       - name: Typecheck
