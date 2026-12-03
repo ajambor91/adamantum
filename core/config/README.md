@@ -2,7 +2,7 @@
 
 ## Implementacja etapów 0–1
 
-[`ConfigProvider`](index.ts) przyjmuje manifest obiektowy, waliduje go przy tworzeniu i udostępnia zamrożony snapshot. Wersja, komponenty i pełne polityki operacji są wymagane. Moduły domyślnie wyłączone; ich włączenie oraz polityki późniejszych etapów są obecnie błędem konfiguracji. Walidowane są również duplikaty, cykle komponentów i deklaracje zależności bazy. Działający format pokazuje [`minimalManifest`](../../examples/minimal/src/index.ts). Poniższe warstwy merge i profil full są projektem dalszych etapów.
+[`ConfigProvider`](ConfigProvider.ts) przyjmuje manifest obiektowy, waliduje go przy tworzeniu i udostępnia zamrożony snapshot. Wersja, komponenty i pełne polityki operacji są wymagane. Moduły domyślnie wyłączone; ich włączenie oraz polityki późniejszych etapów są obecnie błędem konfiguracji. Walidowane są również duplikaty, cykle komponentów i deklaracje zależności bazy. Działający format pokazuje [`minimalManifest`](../../examples/minimal/src/index.ts). Poniższe warstwy merge i profil full są projektem dalszych etapów.
 
 ## Env i konfiguracja
 

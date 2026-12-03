@@ -2,7 +2,7 @@
 
 ## Implementacja etapów 0–1
 
-[`index.ts`](index.ts) implementuje podzbiór JSON: `REQUEST`, `RESPONSE`, `ERROR`, `routing.operationVersion`, czasy Unix w milisekundach, schemaVersion 1 i contentType application/json. `validateRequest` przyjmuje obiekt lub zakodowany JSON; sprawdza strukturę, deadline, hop count, limit bajtów i głębokości. `validateResponse` sprawdza strukturę; dispatcher dodatkowo sprawdza korelację i adresy. Walidacja tworzy głęboko zamrożoną kopię i odrzuca m.in. nieznane pola, gettery i niebezpieczne klucze. Nie ma jeszcze sekcji security, digestu, podpisów ani pozostałych typów wiadomości opisanych niżej. Szczegóły: [ADR-003](../../docs/04-decisions.md).
+[`index.ts`](validation.ts) implementuje podzbiór JSON: `REQUEST`, `RESPONSE`, `ERROR`, `routing.operationVersion`, czasy Unix w milisekundach, schemaVersion 1 i contentType application/json. `validateRequest` przyjmuje obiekt lub zakodowany JSON; sprawdza strukturę, deadline, hop count, limit bajtów i głębokości. `validateResponse` sprawdza strukturę; dispatcher dodatkowo sprawdza korelację i adresy. Walidacja tworzy głęboko zamrożoną kopię i odrzuca m.in. nieznane pola, gettery i niebezpieczne klucze. Nie ma jeszcze sekcji security, digestu, podpisów ani pozostałych typów wiadomości opisanych niżej. Szczegóły: [ADR-003](../../docs/04-decisions.md).
 
 Wiadomość to neutralna reprezentacja danych; nie jest `Request` Cloudflare, obiektem WS ani rekordem Queue. Core operuje na modelu, adapter koduje/dekoduje i przesyła. JSON na początek; opcjonalny MessagePack później. Odrzuć nieznaną wersję/operację, niebezpieczne klucze i dane przekraczające limity przed kosztowną obsługą.
 
