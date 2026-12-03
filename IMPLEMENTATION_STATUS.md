@@ -1,6 +1,6 @@
 # Stan implementacji Adamantum
 
-Aktualizacja: 2026-12-03. Branch: `feature/cloudflare-runtime`. Ostatni istotny opublikowany commit: `96856cd1d462e1497466394fbdaf408171f51958` — konfiguracja repozytorium i CI. Ten raport należy do kolejnej jednostki pracy; nie zawiera własnego SHA.
+Aktualizacja: 2026-12-03. Branch: `feature/cloudflare-runtime`. Ostatni istotny opublikowany commit: `9811cbdb9ffcaa7fd83f1af9284be37e1bd5a008` — roboczy zapis runtime Cloudflare i adapterów D1. Ten raport należy do kolejnego commita dokumentacyjnego; nie zawiera własnego SHA.
 
 ## Działający stan
 
@@ -9,6 +9,7 @@ Aktualizacja: 2026-12-03. Branch: `feature/cloudflare-runtime`. Ostatni istotny 
 - Początkowy lokalny commit `74d0d84` zachowano na `chore/local-initial-snapshot` oraz `chore/local-release-snapshot`; drzewa są identyczne z opublikowaną implementacją. Nie było wcześniejszej historii użytkownika.
 - Wprowadzono trwałe zasady Git, PR, SemVer i dokumentowania sesji oraz kierunek specyfikacji wielojęzykowej. Specyfikacje etapów pozostają w istniejących docs/core. [PR #1](https://github.com/ajambor91/adamantum/pull/1) pozostaje otwarty, bez automatycznego merge.
 - Etap 2 jest w realizacji na branchu utworzonym z `main` i zawierającym zależny commit konfiguracji. Nie scalono niczego do `main` ani `release` po inicjalizacji.
+- Opublikowano [draft PR #2](https://github.com/ajambor91/adamantum/pull/2) do `main`. Stan branchy: `main` i `release` = `3e0eff6`; `chore/repository-governance` = `96856cd`; kod roboczy `feature/cloudflare-runtime` = `9811cbd` (po nim commit aktualizujący raport). Nie utworzono tagów ani wydań.
 
 ## Weryfikacja i publikacja
 
