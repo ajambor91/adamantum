@@ -1,0 +1,77 @@
+# Draft manifest, NOT Wrangler configuration. Names are logical, not secrets.
+framework: adamantum
+profile: full
+modules:
+  auth: true
+  securityIssuer: true
+  balancer: true
+  queue: true
+  egress: true
+  sessionRegistry: true
+  redisGateway: true
+  databaseGateway: true
+  messageStore: true
+transport:
+  client: wss
+  internal: rpc
+  async: queue
+adapters:
+  database: d1-rpc
+  state: redis-rpc
+  messages: d1-rpc
+components:
+  ingress:
+    identity: ingress
+    env: [AUTH, POSTS, JOB_QUEUE, BALANCER, CONNECTIONS]
+  auth:
+    identity: auth
+    env: [SECURITY_ISSUER, REDIS_SECURITY_URL, REDIS_SECURITY_TOKEN]
+  security:
+    identity: security
+    env: [SIGNING_KEY, SIGNING_KEY_ID]
+  posts:
+    identity: post-service
+    env: [D1_GATEWAY, REDIS_GATEWAY, EGRESS, TRUSTED_PUBLIC_KEYS]
+  databaseGateway:
+    identity: d1-gateway
+    env: [CONTENT_DB, TRUSTED_PUBLIC_KEYS]
+  redisGateway:
+    identity: redis-gateway
+    env: [REDIS_APP_URL, REDIS_APP_TOKEN, TRUSTED_PUBLIC_KEYS]
+  egress:
+    identity: egress
+    env: [CONNECTIONS, SESSION_REGISTRY, MESSAGE_STORE]
+operations:
+  posts.read:
+    destination: service://posts
+    version: 1
+    access: public
+    signing: none
+    delivery: direct
+    dataAccess: gateway
+    response: egress
+    persistence: none
+  posts.create:
+    destination: service://posts
+    version: 1
+    access: authorized
+    permissions: [posts.create]
+    signing: authorization-jwt
+    delivery: queued
+    dataAccess: gateway
+    response: egress
+    persistence: reliable
+    idempotency: required
+    expiredAuthorization: reauthorize-or-reject
+    delegatedOperations: [db.posts.insert]
+gatewayPolicies:
+  db.posts.read:
+    callers: [post-service]
+    userContext: not-required
+  db.posts.insert:
+    callers: [post-service]
+    userContext: delegated-capability
+  cache.posts.get:
+    callers: [post-service]
+    namespace: posts
+# Env list is illustrative, runtime generator must validate all actual dependencies.

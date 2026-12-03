@@ -1,0 +1,60 @@
+# 04. Rejestr decyzji
+
+## Ustalone przez autora projektu
+
+- TypeScript; klasy abstrakcyjne i dziedziczenie API frameworka.
+- Pierwszy Router/Load Balancer, możliwość aktywacji dodatkowych DO; osobny Egress.
+- Auth odpowiada za decyzje, Security za JWT i klucze; Gateway może weryfikować JWT lokalnie.
+- RedisGateway / D1Gateway jako opcjonalni pośrednicy, bezpośredni Redis dla Auth; infrastrukturalne RPC zwraca wynik do callera.
+- Wspólny format wiadomości, transport i persistence jako adaptery, Env per komponent.
+- Możliwość wyłączenia modułów i ścieżka minimalna bez Auth/Gatewaya; wybór według konfiguracji operacji.
+
+## Propozycje tej specyfikacji (do zatwierdzenia)
+
+- Immutable ConfigProvider per runtime zamiast globalnego mutable singletona.
+- JSON i canonical digest, typy tokenów, TTL, dedykowane RPC entrypointy, wąska delegacja; fail-closed i deny by default.
+- Oddzielne klasy runtime / adaptery Cloudflare; Core bez importów platformowych.
+- Optional GenericGateway, AbstractComponent, deklaratywny manifest, dekoratory po MVP.
+- Persistence policies i profile minimal/full; nazwy klas/pól oraz monorepo layout robocze.
+
+## Otwarte ADR
+
+1. Dokładny schemat protokołu (JSON canonicalization, binary codec, versioning).
+2. Mechanizm delegacji capability i identity serwisowej dla wspólnych entrypointów; issuer, key rotation, revocation SLA.
+3. Dostawca Redis i faktyczne ACL; DB per domain vs współdzielona.
+4. Gwarancje dostarczania, retencja MessageStore, transactional outbox, offline clients.
+5. Jak daleko konfiguracja dynamiczna vs generated manifest; bezpieczny rollout wersji polityki.
+6. Algorytm shardowania i pomiary; opłacalność wielu Workerów wobec lokalnych komponentów.
+7. Dokładny zakres MVP, package manager, wybór biblioteki schema/JOSE/decorators, nazwa projektu.
+
+## ADR-001 — zakres i pakiety etapów 0–1 (przyjęte, 2026-12-03)
+
+Wybrano npm workspaces: `core`, `adapters/in-memory`, `adapters/cloudflare`, `sdk/browser`, `examples/minimal`. Core kompiluje się z biblioteką ES2022, bez typów Node/DOM i bez zależności runtime. Integracja in-memory dostarcza zegar i `randomUUID` przez Node, poza core. Strict TypeScript, ESLint i wbudowany `node:test` wystarczają na ten etap; lockfile przypina narzędzia. Testy działają bez izolowania plików w procesach (`--experimental-test-isolation=none`), dzięki czemu raport pokazuje wykonane przypadki również w obecnym środowisku Node 26.
+
+Cloudflare i browser mają jawnie puste pakiety, bez atrap API. CMS, Auth/Security, Gateway, queue, balancer, Egress i MessageStore pozostają poza zakresem. Nie wykonano deploymentu. Odpowiednie flagi `true` i polityki wymagające tych modułów są błędem konfiguracji, również jeśli klient deklaruje słabszą politykę.
+
+## ADR-002 — manifest, Env i polityki (przyjęte, 2026-12-03)
+
+Etap 1 przyjmuje obiekt konfiguracji (np. z manifestu TypeScript); nie wczytuje YAML ani `.env`. `ConfigProvider` waliduje, kopiuje i głęboko zamraża konfigurację, a także zamraża sam provider. Domyślne są jedynie limity i wyłączone flagi modułów. Każda operacja jawnie deklaruje `access`, `signing`, `delivery`, `dataAccess`, `persistence`, `response`, `transport`, `binding`, `allowedCallers`, adres i wersję. Brak deklaracji nie tworzy operacji publicznej. Duplikaty, cykle zależności komponentów, nieznane klucze i odwołania do niezadeklarowanych komponentów są odrzucane.
+
+Klucz rejestru to `(destination, operation, version)`. Router i serwis mają ten sam snapshot konfiguracji; dispatcher sprawdza zgodność z konfiguracją komponentu. Manifest wybiera statyczny binding, a adapter posiada jego rzeczywistą implementację. `dataAccess: direct` wymaga zadeklarowanego identyfikatora zależności i wstrzykniętego adaptera. `none` nie wstrzykuje bazy. Config nie zawiera bindingów ani sekretów; Env każdego komponentu ma własny typ i wymagany schemat. Kontener Env jest zamrożony płytko, żeby nie zamrażać stanu żywych bindingów.
+
+Nie implementujemy jeszcze scalania wielu warstw konfiguracji, generatora manifestu ani dynamicznego rollout. Composition root tworzy nowy provider przy zmianie wersji. Identyfikatory zależności, które nie nazywają komponentów, identyfikują adaptery; wymagane zasoby sprawdza runtime. W etapie 1 nie istnieje globalny kontener DI ani globalny kontekst użytkownika.
+
+## ADR-003 — protokół i granica wykonania (przyjęte, 2026-12-03)
+
+Implementowany podzbiór v1 obejmuje `REQUEST`, `RESPONSE`, `ERROR`, JSON `schemaVersion: 1`, czasy jako całkowite milisekundy Unix oraz `routing.operationVersion`. Nieznane typy/wersje/pola, klucze `__proto__`, `constructor`, `prototype`, obiekty niebędące JSON, gettery, cykle, zbyt duże lub głębokie dane są odrzucane. Domyślne limity: 64 KiB, głębokość 32, 16 hopów i czas życia 60 s. Konfiguracja może zmieniać je w walidowanych granicach; adaptery i schematy domenowe mogą stosować węższe limity.
+
+W tym etapie nie przyjmujemy sekcji security ani tokenów. Nie wykonujemy digestów, podpisów ani kanonikalizacji kryptograficznej. Pełny schemat bezpieczeństwa pozostaje otwarty do etapu 3. Zwykła walidacja JSON nie jest implementacją RFC 8785.
+
+`AbstractService` rejestruje handlery w prywatnym rejestrze modułu. `ServiceDispatcher` przechwytuje zatwierdzony zestaw podczas startu. Endpoint stanowi zamknięcie z jedną metodą `dispatch`, a nie publiczna metoda klasy potomnej; przesłane nazwy nie są używane do dynamicznego wywoływania metod. Adapter przypisuje tożsamość callera; odbiorca zawsze ponownie sprawdza politykę. Ingress nadpisuje `source`, `replyTo`, trace, attempt i liczbę hopów. Nie udostępnia adresów systemu i gatewayów przez publiczny rejestr.
+
+Błędna koperta odrzuca wywołanie przez `FrameworkError`. Błąd poprawnej koperty po lookup zwraca skorelowane `ERROR` ze stałym komunikatem. Wyjątki handlera i błędy jego wyjścia dają `INTERNAL_ERROR`; treść wyjątku nie trafia do klienta ani logów. Kontekst jest osobny i immutable dla każdego wywołania. Nie ma domyślnego loggera zapisującego payload.
+
+## ADR-004 — wymienność adapterów i gwarancje (przyjęte, 2026-12-03)
+
+Publiczne API wykorzystuje dziedziczenie, infrastruktura kompozycję. `AbstractTransport` deklaruje request/send/durable; runtime odrzuca inline bez request. `InMemoryTransport` kopiuje dane na granicy i posiada zamkniętą mapę bindingów. `send` jest awaited best-effort. Baza udostępnia wyłącznie nazwane, zarejestrowane operacje przez `AbstractDatabaseAdapter.execute`, bez dowolnego SQL lub komend klienta. `FakeDatabaseAdapter` nie jest trwały ani transakcyjny.
+
+Deadline jest sprawdzany przed wykonaniem oraz po zakończeniu oczekiwanej operacji; ten etap nie przerywa już uruchomionego handlera i nie ma mechanizmu rollback. Timeout nie dowodzi braku zapisu. Brak retry, idempotencji trwałej, resume i exactly-once. Nie obiecujemy gwarancji kolejki ani WebSocketu. Kolejny etap implementuje adapter Cloudflare lokalnie i ścieżki D1 direct/gateway z tym samym handlerem.
+
+Wykonane sprawdzenia i aktualne ograniczenia są zapisane w [raporcie implementacji](06-implementation.md).

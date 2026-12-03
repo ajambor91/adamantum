@@ -1,0 +1,12 @@
+{
+  "name": "@adamantum/example-minimal",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
+  "scripts": { "start": "node dist/run.js" },
+  "dependencies": {
+    "@adamantum/core": "0.1.0",
+    "@adamantum/in-memory": "0.1.0"
+  }
+}

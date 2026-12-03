@@ -1,0 +1,47 @@
+# Illustration of the stage-1 ConfigProvider shape; not parsed by the runtime.
+# Runnable source: examples/minimal/src/index.ts (minimalManifest).
+# This is not a Wrangler configuration.
+version: minimal-v1
+modules:
+  auth: false
+  securityIssuer: false
+  balancer: false
+  queue: false
+  egress: false
+  sessionRegistry: false
+  redisGateway: false
+  databaseGateway: false
+  messageStore: false
+components:
+  - identity: ingress
+    dependencies: [records]
+  - identity: records
+    dependencies: [records-db]
+operations:
+  - destination: service://records
+    operation: records.read
+    version: 1
+    access: public
+    signing: none
+    delivery: direct
+    dataAccess: direct
+    response: inline
+    persistence: none
+    transport: memory
+    binding: records
+    database: records-db
+    allowedCallers: [ingress]
+  - destination: service://records
+    operation: records.write
+    version: 1
+    access: public
+    signing: none
+    delivery: direct
+    dataAccess: direct
+    response: inline
+    persistence: none
+    transport: memory
+    binding: records
+    database: records-db
+    allowedCallers: [ingress]
+# Public writes are deliberate and limited to volatile demo data.

@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "composite": false,
+    "declaration": false,
+    "declarationMap": false,
+    "types": ["node"],
+    "paths": {
+      "@adamantum/core": ["./core/index.ts"],
+      "@adamantum/in-memory": ["./adapters/in-memory/src/index.ts"]
+    }
+  },
+  "include": ["core/**/*.ts", "adapters/in-memory/src/**/*.ts", "examples/minimal/src/**/*.ts"],
+  "exclude": ["**/dist/**", "node_modules"]
+}

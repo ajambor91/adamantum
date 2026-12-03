@@ -1,0 +1,3 @@
+# Observability
+
+Logger, MetricsProvider, TraceProvider jako wymienne adaptery. Propagacja traceId, spanId, correlationId, messageId, service identity i policy version; nie ufaj identyfikatorom klienta jako dowodowi tożsamości. Rejestruj latency per hop, queue lag, retry, odmowy, pending requests, reconnect, liczby dostarczonych/utraconych odpowiedzi. Nie loguj JWT, prywatnych kluczy, pełnych danych biznesowych i parametrów SQL domyślnie. Audyt bezpieczeństwa oddziel od debug logów, retencja i kontrola dostępu. Rozdziel metryki rzeczywiste od estymowanych przez Balancer. Ustal budżety liczby hopów, czasu CPU i kosztów po prototypie; nie przyjmuj wcześniejszych hipotetycznych liczb jako benchmarków.

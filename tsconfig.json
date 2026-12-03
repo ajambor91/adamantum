@@ -1,0 +1,8 @@
+{
+  "files": [],
+  "references": [
+    { "path": "./core" },
+    { "path": "./adapters/in-memory" },
+    { "path": "./examples/minimal" }
+  ]
+}

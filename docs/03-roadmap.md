@@ -1,0 +1,35 @@
+# 03. Plan implementacji dla agenta
+
+Stan 2026-12-03: **etapy 0 i 1 zrealizowane lokalnie**, wraz z testami. Zakres, wykonane sprawdzenia i ograniczenia: [raport implementacji](06-implementation.md). Etapy 2–6 pozostają planem.
+
+## Etap 0 — repo i kontrakty
+
+TypeScript strict, monorepo/workspaces opcjonalnie (propozycja npm), lockfile, lint/typecheck/test, ADR. Zdefiniuj pakiety core, adapters/cloudflare, adapters/in-memory, sdk/browser, examples. Dokumentacja aktualizowana wraz z kodem. Nie migruj starego CMS na tym etapie.
+
+## Etap 1 — minimalny pionowy przepływ
+
+Message envelope i schema validation, ConfigProvider, OperationRegistry, AbstractComponent/Router/Service, AbstractTransport + InMemoryTransport, DatabaseAdapter fake, direct inline response. Publiczna operacja read/write na testowych danych. Test konfiguracji z wyłączonymi modułami. To ma działać bez Redis/Auth/DO/gatewayów. Kryterium: test end-to-end in-memory oraz negatywne testy polityki.
+
+## Etap 2 — Cloudflare runtime i DB
+
+Worker adapter, prywatne RPC, manifest → binding map, typowany Env, lokalny D1 adapter i D1Gateway proxy. Ten sam serwis działa w direct i gateway bez zmiany handlera. Testy z lokalnym runtime Wrangler/Miniflare, bez zdalnego deploymentu. Walidacja operation registry i uprawnień.
+
+## Etap 3 — Security i Auth
+
+CredentialVerifier z testowym issuer, oddzielne Auth i Security, Redis adapter lub fake, JWT z audience/typ/message hash, entrypoint identities, delegacja do Gatewaya, rotacja. Testy podpisów, expired/forged/wrong-audience, próba obejścia routera, deny przy awarii. Brak prawdziwych sekretów w repo.
+
+## Etap 4 — WSS / Egress
+
+Connection DO, registry, client SDK, multiplexing, correlation, heartbeat i reconnect. Egress niezależny logicznie. Test wielu klientów, hibernacja, epoch, izolacja użytkowników, odpowiedź do właściwej sesji. Best-effort najpierw.
+
+## Etap 5 — kolejka i persistence
+
+MessageStore adapter, QueueTransport, trwała idempotencja, retry/DLQ, resume/ACK, deadline i ponowna autoryzacja jobów. Crash tests (przed/po commit, przed ACK, przed wysyłką), duplikaty. RedisGateway i cache opcjonalnie. Test różnic w capabilities adapterów.
+
+## Etap 6 — balancer i pełny mesh
+
+Deterministyczne shardy, limity, adaptive strategy, telemetry, generator manifestu/konfiguracji, dekoratory po stabilizacji kontraktów. Benchmark narzutu RPC, auth i gatewayów, koszty, awarie i throttling. CMS demo dopiero po stabilizacji SDK. Zapisz wyniki, nie prognozy jako pomiary.
+
+## Definition of done każdego etapu
+
+Build, typecheck, unit/integration tests, przykład użycia, opis decyzji i ograniczeń, brak sekretów, brak niejawnych zależności, brak publicznych wewnętrznych endpointów. Jeżeli narzędzi/testów brak, raportuj to zamiast zgadywać.
