@@ -58,3 +58,15 @@ Publiczne API wykorzystuje dziedziczenie, infrastruktura kompozycję. `AbstractT
 Deadline jest sprawdzany przed wykonaniem oraz po zakończeniu oczekiwanej operacji; ten etap nie przerywa już uruchomionego handlera i nie ma mechanizmu rollback. Timeout nie dowodzi braku zapisu. Brak retry, idempotencji trwałej, resume i exactly-once. Nie obiecujemy gwarancji kolejki ani WebSocketu. Kolejny etap implementuje adapter Cloudflare lokalnie i ścieżki D1 direct/gateway z tym samym handlerem.
 
 Wykonane sprawdzenia i aktualne ograniczenia są zapisane w [raporcie implementacji](06-implementation.md).
+
+## ADR-005 — Git, CI i zatwierdzanie wydań (przyjęte, 2026-12-03)
+
+Właściciel wskazał `ajambor91/adamantum` i zezwolił na automatyczne branche, commity, push oraz PR-y. Repozytorium nie miało historii; `main` i `release` zainicjalizowano etapami 0–1. Kolejne zmiany wymagają brancha roboczego i PR do `main`; brak automatycznego merge, bezpośrednich zmian main/release i force push. Wydania, aktualizacje release i tagi wymagają osobnego zatwierdzenia. Kod pozostaje prototypem.
+
+Brak lokalnych poświadczeń Git rozwiązano publikacją przez istniejący konektor GitHub i pobraniem opublikowanych obiektów. Oryginalny lokalny snapshot zachowano pod pomocniczym branchem; identyczność drzew sprawdzono przed przejściem na main. Nie kopiujemy tokenów konektora do shella. Docelowe zabezpieczenia PR/review/statusów opisuje CONTRIBUTING; brak narzędzia administracyjnego nie oznacza, że reguły zostały skonfigurowane.
+
+CI obejmuje lint, strict typecheck, build, rozłączne grupy testów, przykład oraz strukturalną kontrolę niezależności core. Nie uruchamia deploymentu ani publikacji pakietów. IMPLEMENTATION_STATUS przechowuje stan sesji i następny krok, a istniejące docs/core nadal definiują architekturę.
+
+## ADR-006 — kierunek wielojęzykowy (przyjęte, 2026-12-03)
+
+TypeScript jest pierwszą implementacją referencyjną. Docelowo standard ma pozwalać na runtime Java/Quarkus/GraalVM, Python, C#/.NET/Native AOT i hybrydowy mesh. Kierunek adapterów i plan kontraktów zapisano w `specification/README.md`, odsyłając do istniejących specyfikacji. Nie uznajemy typów TS za standard interoperacyjności, nie deklarujemy jeszcze zgodności wielojęzykowej i nie implementujemy dodatkowych runtime w tym zadaniu. Brak stabilizacji schematów i kryptograficznych wektorów testowych pozostaje jawnym ograniczeniem.

@@ -2,7 +2,7 @@
 
 **Status:** 0.1 · 2026-12-03 · zaimplementowane etapy 0 i 1 (lokalny runtime in-memory).
 
-Framework TypeScript do budowania aplikacji rozproszonych, uruchamianych przede wszystkim na Cloudflare Workers i Durable Objects. Aplikacja rozszerza klasy bazowe, definiuje operacje i konfigurację. Runtime przejmuje transport, routing, bezpieczeństwo oraz dostęp do infrastruktury.
+Modularny framework do budowania aplikacji od jednego procesu po rozproszony mesh. TypeScript jest pierwszą implementacją referencyjną; pierwsza integracja platformowa jest planowana dla Cloudflare Workers. Aplikacja rozszerza klasy bazowe, definiuje operacje i konfigurację. Runtime przejmuje transport, routing, bezpieczeństwo oraz dostęp do infrastruktury w zakresie zaimplementowanych modułów.
 
 Obecna implementacja obsługuje jawnie publiczne operacje, transport w pamięci, fake bazy oraz odpowiedź inline. Pozostałe moduły opisane w specyfikacji są planem kolejnych etapów; wymagające ich konfiguracje są odrzucane. Nie ma implementacji CMS-a ani wdrożenia Cloudflare.
 
@@ -32,6 +32,10 @@ Serwis dziedziczy po `AbstractService` i rejestruje handler przez chronione `def
 Runtime wywołuje zarejestrowane handlery poprzez dispatcher poza klasą potomną. Sama instancja serwisu i jej metody biznesowe nie są endpointem. Zaufana tożsamość wywołującego pochodzi z adaptera; `source`, `replyTo` oraz metadane tranzytu klienta są nadpisywane przez ingress. Serwis niezależnie sprawdza lokalną politykę i allowlistę wywołujących.
 
 Szczegóły decyzji: [ADR](docs/04-decisions.md). Zakres, wykonane sprawdzenia i ograniczenia: [raport etapów 0–1](docs/06-implementation.md).
+
+Bieżący branch, ostatni istotny commit i dokładny następny krok: [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md). Zasady pracy i ochrony branchy: [CONTRIBUTING.md](CONTRIBUTING.md), historia zmian: [CHANGELOG.md](CHANGELOG.md), plan: [ROADMAP.md](ROADMAP.md). Repozytorium: [ajambor91/adamantum](https://github.com/ajambor91/adamantum).
+
+Docelowo komponenty mogą współpracować w różnych językach i infrastrukturach. Kierunek runtime Java, Python i .NET, adapterów brokerów, baz oraz wdrożeń hybrydowych opisuje [specification/](specification/README.md). Te technologie nie są jeszcze zaimplementowane. Początkowa wersja nie jest produkcyjnie gotowa; nie ma zatwierdzonego wydania ani automatycznego deploymentu.
 
 ## Najpierw przeczytaj
 
