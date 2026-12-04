@@ -1,3 +1,4 @@
+import { DependencyRegistry, LocalDependencyProvider, databaseToken } from '@adamantum/core';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
@@ -51,14 +52,15 @@ function fixture(options = {}) {
       super(config, 'records', {}, envSchema);
       for (const operation of ['records.read', 'records.write']) {
         this.defineOperation({
+          dependencies: Object.keys(config.config.operations.find(p => p.operation === operation)?.dependencies ?? {}).length ? { database: databaseToken } : {},
           operation,
           version: 1,
           input: inputSchema,
           output: options.output ?? jsonSchema,
-          handler: async (data, context) => {
+          handler: async (data, context, deps) => {
             seen.push(context);
-            if (options.handler) return options.handler(data, context);
-            return context.database.execute(operation, data);
+            if (options.handler) return options.handler(data, context, deps);
+            return deps.database.execute(operation, data);
           },
         });
       }
@@ -73,7 +75,7 @@ function fixture(options = {}) {
   const serviceOptions = {
     service,
     registry,
-    databases: options.databases ?? new Map([['records-db', database]]),
+    dependencies: new DependencyRegistry(new Map([...(options.databases ?? new Map([['records-db', database]]))].map(([id, value]) => [id, new LocalDependencyProvider(databaseToken, value)]))),
     runtime,
   };
   const serviceDispatcher = new ServiceDispatcher(serviceOptions);
@@ -203,7 +205,7 @@ test('runtime rejects mismatched configuration providers instead of diverging po
   assert.throws(() => new ServiceDispatcher({
     service: app.service,
     registry,
-    databases: new Map([['records-db', app.database]]),
+    dependencies: new DependencyRegistry(new Map([['records-db', new LocalDependencyProvider(databaseToken, app.database)]])),
     runtime: { now: () => now, nextId: () => 'id' },
   }), FrameworkError);
 });
@@ -252,11 +254,10 @@ test('concurrent requests retain separate immutable request context', async () =
   assert.notEqual(app.seen[0], app.seen[1]);
 });
 
-test('dataAccess none does not inject a database even when one exists', async () => {
+test('empty dependencies do not inject infrastructure even when registered', async () => {
   const input = manifest();
   for (const operation of input.operations) {
-    operation.dataAccess = 'none';
-    delete operation.database;
+    operation.dependencies = {};
   }
   const app = fixture({ manifest: input, handler: (_input, context) => ({ hasDatabase: 'database' in context }) });
   const response = await app.endpoint.dispatch(request());

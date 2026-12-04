@@ -1,14 +1,14 @@
 # Adamantum Framework
 
-**Status:** 0.1 · 2026-12-03 · zaimplementowane etapy 0 i 1 (lokalny runtime in-memory).
+**Status: API 0.2.0, 2026-12-04 — reference implementation prepared for review; no approved release.**
 
-Framework TypeScript do budowania aplikacji rozproszonych, uruchamianych przede wszystkim na Cloudflare Workers i Durable Objects. Aplikacja rozszerza klasy bazowe, definiuje operacje i konfigurację. Runtime przejmuje transport, routing, bezpieczeństwo oraz dostęp do infrastruktury.
+A modular framework for applications ranging from a single process to a distributed mesh. Applications extend base classes and declare operations and dependencies; the trusted runtime selects adapters and enforces policy. TypeScript is the first implementation, while network contracts are developed independently of the language.
 
-Obecna implementacja obsługuje jawnie publiczne operacje, transport w pamięci, fake bazy oraz odpowiedź inline. Pozostałe moduły opisane w specyfikacji są planem kolejnych etapów; wymagające ich konfiguracje są odrzucane. Nie ma implementacji CMS-a ani wdrożenia Cloudflare.
+The minimal public read/write flow, typed operation dependencies, message objects and scoped component clients work. The same A/B handlers run over InMemory, real local HTTP and bidirectional WebSocket. Network profiles are restricted to loopback. Auth/Security, durable queues, a CMS and deployments are not implemented. Further Cloudflare development remains paused.
 
-## Uruchomienie lokalne
+## Run locally
 
-Wymagany Node.js ≥22.13 i npm. W katalogu głównym:
+Node.js ≥22.13 and npm:
 
 ```sh
 npm ci
@@ -16,50 +16,40 @@ npm run check
 npm run example
 ```
 
-`check` uruchamia lint, strict typecheck, build i testy. Osobno dostępne są `npm run lint`, `npm run typecheck`, `npm run build`, `npm test`. Przykład zapisuje rekord `{ id: 'one', value: 'Adamantum' }`, odczytuje go i wypisuje oba wyniki. Nie wymaga sekretów ani zewnętrznych usług.
+`check` covers structural AST checks, lint, strict typecheck, Core independence, build, all tests and the read/write example. HTTP/WS tests need local sockets and use no external services. Separate commands are available: `test:unit`, `test:integration`, `test:e2e`. The [acceptance matrix](tests/acceptance.md) describes the executed scenarios.
 
-## Pakiety i działające API
+```sh
+npm run benchmark
+```
 
-| Pakiet | Zakres |
+[Measurements](benchmarks/README.md) separate codec/validation from InMemory paths with 1/5/10 hops. Results are exploratory, without performance thresholds or production readiness claims.
+
+## Packages and working API
+
+| Package | Scope |
 |---|---|
-| `@adamantum/core` | Protokół v1, `ConfigProvider`, `OperationRegistry`, `AbstractComponent`, `AbstractRouter`, `AbstractService`, dispatchery oraz kontrakty transportu i bazy |
-| `@adamantum/in-memory` | `InMemoryTransport`, `FakeDatabaseAdapter`, rejestracja operacji bazy i lokalne zegar/identyfikatory |
-| `@adamantum/example-minimal` | [Przykład read/write](examples/minimal/src/index.ts), osobny od frameworka |
-| `@adamantum/cloudflare`, `@adamantum/browser` | Zarezerwowane workspace; bez implementacji i eksportów runtime |
+| `@adamantum/core` | Configuration, abstract component classes, controlled dispatchers, dependency resolver, v1 models/DTOs/factory/codec, transport and database contracts |
+| `@adamantum/in-memory` | Replaceable transport, fake database with named operations, clock/identifiers and composition root |
+| `@adamantum/node-rpc` | Real HTTP request/reply, static loopback endpoints and bounded UTF-8 |
+| `@adamantum/node-websocket` | Real full duplex channel, bounded pending requests, heartbeat, backpressure and explicit reconnect without replay |
+| `@adamantum/example-minimal` | [Read/write example](examples/minimal/src/index.ts), separate from the framework |
+| `@adamantum/cloudflare`, `@adamantum/browser` | Reserved workspaces; Cloudflare work is preserved on a separate branch |
 
-Serwis dziedziczy po `AbstractService` i rejestruje handler przez chronione `defineOperation`, podając wersję oraz schematy wejścia i wyjścia. Schemat implementuje `Schema<T>.parse(unknown): T` i odrzuca błędne dane. Manifest określa pełną politykę każdej operacji. Composition root przekazuje wspólną, immutable konfigurację do routera i serwisu, następnie łączy `ServiceDispatcher.endpoint('ingress')` ze statycznym bindingiem transportu. Klient otrzymuje wyłącznie `RouterDispatcher.clientEndpoint(...).dispatch(...)`.
+A service extends `AbstractService` and registers a handler through protected `defineOperation`, providing its version, schemas and dependency tokens. The handler receives `(input, context, deps)`; `context` contains metadata only. The manifest assigns approved bindings, contracts and scopes to aliases, and the composition root supplies providers. The dispatcher validates all layers and performs cleanup after errors as well. The [API 0.2 migration](core/dependencies/README.md) replaces `context.database` and `dataAccess/database` with `deps`.
 
-Runtime wywołuje zarejestrowane handlery poprzez dispatcher poza klasą potomną. Sama instancja serwisu i jej metody biznesowe nie są endpointem. Zaufana tożsamość wywołującego pochodzi z adaptera; `source`, `replyTo` oraz metadane tranzytu klienta są nadpisywane przez ingress. Serwis niezależnie sprawdza lokalną politykę i allowlistę wywołujących.
+A handler does not receive a global resolver, full Env, bindings or unrestricted messenger. `OperationClient` binds a specific operation to actual schemas. `MessageFactory` creates metadata and envelopes; `JsonMessageCodec` transforms models into plain DTOs and reconstructs only allowlisted classes. Classes are exported as `Request`, `Response`, `ErrorMessage`; existing `RequestMessage`/`ResponseMessage` types still represent DTOs.
 
-Szczegóły decyzji: [ADR](docs/04-decisions.md). Zakres, wykonane sprawdzenia i ograniczenia: [raport etapów 0–1](docs/06-implementation.md).
+The runtime invokes registered handlers through a dispatcher outside the subclass. A service instance itself is not an RPC endpoint. Trusted identity comes from the assigned receiver/binding, and the receiver checks policy independently. A client cannot select bindings, adapters or permissions through the envelope. The construction DAG is separate from allowed connections; nested calls preserve trace, narrow the deadline and consume a shared hop budget.
 
-## Najpierw przeczytaj
+## Documentation and implementation boundaries
 
-1. [Architektura i diagramy](docs/01-architecture.md) — widok całego systemu, trzy rodzaje przepływu.
-2. [Profile i konfiguracja](core/config/README.md) — od router → serwis → baza do pełnego mesha.
-3. [Protokół wiadomości](core/protocol/README.md) — wspólny kontrakt i granice zaufania.
-4. [Bezpieczeństwo](core/security/README.md) — Auth ≠ Security; JWT, poświadczenia serwisowe i delegowanie.
-5. [Instrukcje dla agenta](AGENTS.md) i [plan implementacji](docs/03-roadmap.md).
+- [Current status, branches and next step](IMPLEMENTATION_STATUS.md), [roadmap](ROADMAP.md), [changelog](CHANGELOG.md).
+- [Code structure](docs/CODE_STRUCTURE.md), [contribution rules](CONTRIBUTING.md), [AGENTS](AGENTS.md), [ADRs](docs/04-decisions.md).
+- [Dependencies](core/dependencies/README.md), [protocol and models](core/protocol/README.md), [configuration](core/config/README.md).
+- [HTTP](adapters/node-rpc/README.md), [WebSocket](adapters/node-websocket/README.md), [shared flow tests](tests/communication-fixture.mjs).
+- [Normative JSON v1 profile](specification/protocol/v1/README.md) and [conformance vectors](specification/conformance/v1/README.md): schema, valid/invalid envelopes and exact sample UTF-8 bytes.
+- [Handoff](docs/handoff/2026-12-03/00-START-HERE.md), [target architecture](docs/01-architecture.md), [multilanguage direction](specification/README.md).
 
-## Mapa Core
+Module documents also describe future features. YAML and example sketches are neither Wrangler configuration nor implementation. The [stages 0–1 report](docs/06-implementation.md) is historical; IMPLEMENTATION_STATUS describes the current state.
 
-| Katalog | Odpowiedzialność |
-|---|---|
-| `core/config` | Typowana konfiguracja per komponent i środowisko |
-| `core/protocol` | Envelope, adresy, typy i semantyka wiadomości |
-| `core/messaging` | Dispatch, korelacja i odpowiedzi |
-| `core/transport` | Wymienne adaptery RPC, WSS, HTTP, Queue |
-| `core/security` | AbstractAuth, AbstractSecurity, weryfikacja lokalna |
-| `core/routing` | AbstractRouter, AbstractBalancer |
-| `core/service` | AbstractService, AbstractRepository, metadane operacji |
-| `core/gateway` | AbstractGateway, GenericGateway, RedisGateway, D1Gateway |
-| `core/persistence` | Adaptery bazy, cache oraz zapisu wiadomości |
-| `core/runtime` | IoC, lifecycle, rejestry, kolejka, WebSocket |
-| `core/observability` | Logi, metryki, tracing |
-| `core/adapters/cloudflare` | Integracja z konkretnym runtime |
-
-## Jak korzystać
-
-Zachowaj `AGENTS.md` w katalogu głównym projektu. Dokumenty w `core/` opisują docelowe moduły; sekcje „Implementacja etapów 0–1” wskazują dostępny kod. Uruchamialny manifest znajduje się w przykładzie TypeScript. Przykłady YAML nie są konfiguracją Wranglera i nie są wczytywane przez runtime.
-
-**Przyjęte wymagania:** TypeScript, dziedziczenie klas, opcjonalne moduły, osobny Auth i Security, wspólny protokół, osobna ścieżka odpowiedzi, możliwość bezpośredniej bazy albo Gatewaya. Etap 1 realizuje wariant direct/inline; decyzje implementacyjne i nadal otwarte kwestie opisuje ADR. Brak zmian w zewnętrznych repozytoriach.
+Loopback does not provide production authentication. Protected policies and unsupported capabilities are rejected at startup. Current v1 has no cryptography, canonicalization, duplicate JSON key detection, durable delivery or automatic retries. A timeout does not undo a completed side effect. We do not merge into `main`/`release`, deploy or publish packages without a separate instruction.

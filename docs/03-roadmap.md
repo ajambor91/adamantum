@@ -1,35 +1,37 @@
-# 03. Plan implementacji dla agenta
+# 03. Implementation plan for agents
 
-Stan 2026-12-03: **etapy 0 i 1 zrealizowane lokalnie**, wraz z testami. Zakres, wykonane sprawdzenia i ograniczenia: [raport implementacji](06-implementation.md). Etapy 2–6 pozostają planem.
+Status as of 2026-12-04: **stages 0 and 1 are implemented locally**, and increments 08/09 are ready for review (dependencies, communication, real Node HTTP/WS). Scope, executed checks and limitations: [implementation report](06-implementation.md). Stages 2–6 remain planned.
 
-## Etap 0 — repo i kontrakty
+Updated handoff order: first 1a — source file refactor; after acceptance, 1c — generic operation dependencies (08); then component communication and real HTTP/WS (09). The first local [post-refactor benchmark](../benchmarks/README.md) measures validation/codec and 1/5/10 hops; there is no comparable pre-change result. Cloudflare/D1 is deferred, and work on `feature/cloudflare-runtime` is preserved. The [handoff](handoff/2026-12-03/00-START-HERE.md) describes the direction; [ROADMAP](../ROADMAP.md) describes current scope and review order.
 
-TypeScript strict, monorepo/workspaces opcjonalnie (propozycja npm), lockfile, lint/typecheck/test, ADR. Zdefiniuj pakiety core, adapters/cloudflare, adapters/in-memory, sdk/browser, examples. Dokumentacja aktualizowana wraz z kodem. Nie migruj starego CMS na tym etapie.
+## Stage 0 — repository and contracts
 
-## Etap 1 — minimalny pionowy przepływ
+Strict TypeScript, optional monorepo/workspaces (npm proposed), lockfile, lint/typecheck/test, ADRs. Define core, adapters/cloudflare, adapters/in-memory, sdk/browser and examples packages. Update documentation with code. Do not migrate the old CMS at this stage.
 
-Message envelope i schema validation, ConfigProvider, OperationRegistry, AbstractComponent/Router/Service, AbstractTransport + InMemoryTransport, DatabaseAdapter fake, direct inline response. Publiczna operacja read/write na testowych danych. Test konfiguracji z wyłączonymi modułami. To ma działać bez Redis/Auth/DO/gatewayów. Kryterium: test end-to-end in-memory oraz negatywne testy polityki.
+## Stage 1 — minimal vertical flow
 
-## Etap 2 — Cloudflare runtime i DB
+Message envelope and schema validation, ConfigProvider, OperationRegistry, AbstractComponent/Router/Service, AbstractTransport + InMemoryTransport, fake DatabaseAdapter, direct inline response. Public read/write operations on test data. Test configuration with disabled modules. This must work without Redis/Auth/DO/gateways. Acceptance: in-memory end-to-end test and negative policy tests.
 
-Worker adapter, prywatne RPC, manifest → binding map, typowany Env, lokalny D1 adapter i D1Gateway proxy. Ten sam serwis działa w direct i gateway bez zmiany handlera. Testy z lokalnym runtime Wrangler/Miniflare, bez zdalnego deploymentu. Walidacja operation registry i uprawnień.
+## Stage 2 — Cloudflare runtime and DB
 
-## Etap 3 — Security i Auth
+Worker adapter, private RPC, manifest → binding map, typed Env, local D1 adapter and D1Gateway proxy. The same service works in direct and gateway modes without handler changes. Tests use local Wrangler/Miniflare runtime, without remote deployment. Validate operation registry and permissions.
 
-CredentialVerifier z testowym issuer, oddzielne Auth i Security, Redis adapter lub fake, JWT z audience/typ/message hash, entrypoint identities, delegacja do Gatewaya, rotacja. Testy podpisów, expired/forged/wrong-audience, próba obejścia routera, deny przy awarii. Brak prawdziwych sekretów w repo.
+## Stage 3 — Security and Auth
 
-## Etap 4 — WSS / Egress
+CredentialVerifier with a test issuer, separate Auth and Security, Redis adapter or fake, JWT with audience/typ/message hash, entrypoint identities, Gateway delegation and rotation. Test signatures, expired/forged/wrong-audience tokens, router bypass attempts and denial during outages. No real secrets in the repository.
 
-Connection DO, registry, client SDK, multiplexing, correlation, heartbeat i reconnect. Egress niezależny logicznie. Test wielu klientów, hibernacja, epoch, izolacja użytkowników, odpowiedź do właściwej sesji. Best-effort najpierw.
+## Stage 4 — WSS / Egress
 
-## Etap 5 — kolejka i persistence
+Connection DO, registry, client SDK, multiplexing, correlation, heartbeat and reconnect. Egress remains logically independent. Test multiple clients, hibernation, epoch, user isolation and delivery to the correct session. Best-effort first.
 
-MessageStore adapter, QueueTransport, trwała idempotencja, retry/DLQ, resume/ACK, deadline i ponowna autoryzacja jobów. Crash tests (przed/po commit, przed ACK, przed wysyłką), duplikaty. RedisGateway i cache opcjonalnie. Test różnic w capabilities adapterów.
+## Stage 5 — queues and persistence
 
-## Etap 6 — balancer i pełny mesh
+MessageStore adapter, QueueTransport, durable idempotency, retry/DLQ, resume/ACK, deadline and job reauthorization. Crash tests (before/after commit, before ACK, before sending), duplicates. RedisGateway and cache are optional. Test differences in adapter capabilities.
 
-Deterministyczne shardy, limity, adaptive strategy, telemetry, generator manifestu/konfiguracji, dekoratory po stabilizacji kontraktów. Benchmark narzutu RPC, auth i gatewayów, koszty, awarie i throttling. CMS demo dopiero po stabilizacji SDK. Zapisz wyniki, nie prognozy jako pomiary.
+## Stage 6 — balancer and full mesh
 
-## Definition of done każdego etapu
+Deterministic shards, limits, adaptive strategy, telemetry, manifest/configuration generator, decorators after contract stabilization. Benchmark RPC, auth and gateway overhead, costs, failures and throttling. CMS demo only after SDK stabilization. Record results; do not present forecasts as measurements.
 
-Build, typecheck, unit/integration tests, przykład użycia, opis decyzji i ograniczeń, brak sekretów, brak niejawnych zależności, brak publicznych wewnętrznych endpointów. Jeżeli narzędzi/testów brak, raportuj to zamiast zgadywać.
+## Definition of done for each stage
+
+Build, typecheck, unit/integration tests, usage example, decisions and limitations, no secrets, no implicit dependencies and no public internal endpoints. Report missing tools/tests instead of guessing.

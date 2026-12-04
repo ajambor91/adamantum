@@ -1,10 +1,10 @@
-# 01. Architektura
+# 01. Architecture
 
-## Cele
+## Goals
 
-Framework message-driven, edge-native, niezależny od logiki aplikacji. Programista rozszerza klasy i deklaruje operacje. Transport i przechowywanie są adapterami, nie obowiązkowymi zewnętrznymi usługami. Rozdzielamy logiczną klasę, moduł biblioteczny i jednostkę deploymentu: nie są tym samym.
+A message-driven, edge-native framework independent of application logic. Developers extend classes and declare operations. Transport and storage are adapters, not mandatory external services. A logical class, library module and deployment unit are distinct concepts.
 
-## Pełny profil
+## Full profile
 
 ```mermaid
 flowchart TD
@@ -27,9 +27,9 @@ flowchart TD
   ER --> CM
 ```
 
-Redis security i Redis app state oznaczają odseparowane zakresy uprawnień; preferowane osobne instancje, ewentualnie ACL dostawcy. Nie zakładamy, że każdy provider potrafi egzekwować izolację namespace. Session Registry może używać adaptera stanu lub Redis Gateway. Gateway infrastrukturalny odpowiada bezpośrednio wywołującemu. Repozytorium jest opcjonalną abstrakcją lokalną lub odrębnym komponentem.
+Redis security and Redis app state represent separate permission scopes; prefer separate instances, or provider ACLs where appropriate. We do not assume every provider can enforce namespace isolation. Session Registry may use a state adapter or Redis Gateway. An infrastructure Gateway responds directly to its caller. A repository is an optional local abstraction or separate component.
 
-## Minimalny profil
+## Minimal profile
 
 ```mermaid
 flowchart LR
@@ -41,9 +41,9 @@ flowchart LR
   R --> C
 ```
 
-Publiczne operacje nie wymagają Auth ani SecurityService; brak osobnego Egress oznacza lokalny adapter odpowiedzi, a brak Gatewaya oznacza lokalny adapter DB, nie brak kontroli dostępu. Przy WSS potrzebny jest właściciel połączenia (na Cloudflare preferowany DO); przy HTTP nie jest wymagany.
+Public operations require neither Auth nor SecurityService. Without separate Egress, a local response adapter is used; without a Gateway, a local DB adapter is used, with access control retained. WSS requires a connection owner (preferably a DO on Cloudflare); HTTP does not.
 
-## Hierarchia
+## Hierarchy
 
 ```mermaid
 classDiagram
@@ -64,17 +64,17 @@ classDiagram
   AbstractBalancer <|-- AdaptiveBalancer
 ```
 
-`GenericGateway` jest opcjonalnym wspólnym mechanizmem rejestru operacji, a nie wymaganą bazą wszystkich integracji. Konkretne klasy Redis/D1/R2 należą do pakietu integracji (specyfikacje znajdują się w Core). AbstractRepository, AbstractTransport, AbstractMessageStore i AbstractDatabaseAdapter są niezależnymi abstrakcjami, nie muszą rozszerzać AbstractComponent, jeśli nie są samodzielnymi komponentami wykonawczymi.
+`GenericGateway` is an optional shared operation registry mechanism, not a required base for every integration. Concrete Redis/D1/R2 classes belong in the integration package (their specifications are in Core). AbstractRepository, AbstractTransport, AbstractMessageStore and AbstractDatabaseAdapter are independent abstractions; they need not extend AbstractComponent when they are not standalone execution components.
 
-## Płaszczyzny
+## Planes
 
-| Płaszczyzna | Elementy |
+| Plane | Elements |
 |---|---|
-| Control | Router, balancer, rejestr usług, konfiguracja |
-| Trust | Auth, Security, lokalne CredentialVerifier i PolicyEngine |
+| Control | Router, balancer, service registry, configuration |
+| Trust | Auth, Security, local CredentialVerifier and PolicyEngine |
 | Data | Service, transport, dispatcher, gateway, egress |
-| State | Adaptery sesji, baz, wiadomości, cache |
+| State | Session, database, message and cache adapters |
 
-## Granice deploymentu
+## Deployment boundaries
 
-Jeden moduł może być lokalny, osobnym Workerem lub DO, bez zmiany kontraktu. Początkowo Router i Balancer mogą współdzielić deployment. Auth i Security rozdzielone w pełnym profilu. Zwykłe Workery skaluje platforma; wybór konkretnych instancji dotyczy DO lub zewnętrznych runtime. Gateway DB nie powinien być stanowym bottleneckiem bez potrzeby. Runtime nie traktuje RAM jako trwałego magazynu.
+A module may run locally, as a separate Worker or as a DO without changing its contract. Initially, Router and Balancer may share a deployment. Auth and Security are separate in the full profile. The platform scales ordinary Workers; selecting specific instances applies to DO or external runtimes. A DB Gateway should not become an unnecessary stateful bottleneck. Runtime does not treat RAM as durable storage.

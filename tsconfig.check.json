@@ -5,12 +5,34 @@
     "composite": false,
     "declaration": false,
     "declarationMap": false,
-    "types": ["node"],
+    "types": [
+      "node"
+    ],
     "paths": {
-      "@adamantum/core": ["./core/index.ts"],
-      "@adamantum/in-memory": ["./adapters/in-memory/src/index.ts"]
+      "@adamantum/core": [
+        "./core/index.ts"
+      ],
+      "@adamantum/in-memory": [
+        "./adapters/in-memory/src/index.ts"
+      ],
+      "@adamantum/node-rpc": [
+        "./adapters/node-rpc/src/index.ts"
+      ],
+      "@adamantum/node-websocket": [
+        "./adapters/node-websocket/src/index.ts"
+      ]
     }
   },
-  "include": ["core/**/*.ts", "adapters/in-memory/src/**/*.ts", "examples/minimal/src/**/*.ts"],
-  "exclude": ["**/dist/**", "node_modules"]
+  "include": [
+    "core/**/*.ts",
+    "adapters/in-memory/src/**/*.ts",
+    "examples/minimal/src/**/*.ts",
+    "tests/types/**/*.ts",
+    "adapters/node-rpc/src/**/*.ts",
+    "adapters/node-websocket/src/**/*.ts"
+  ],
+  "exclude": [
+    "**/dist/**",
+    "node_modules"
+  ]
 }
