@@ -1,5 +1,7 @@
 # Roadmap
 
+Current owner priority (2026-12-04): [integration review](docs/reviews/2026-12-04-core-integration.md) and [Network/Security plan](docs/plans/2026-12-04-network-security.md). R0 consolidates the accepted Core history excluding Cloudflare; D0 defines three architecture levels and security gates. Next: N1 static definition/discovery → N2 local projection → S1 strict secured JSON → S2 integrity/vectors → S3 authorization/replay → S4 authenticated peer profile. Generic infrastructure and the A/B/C multi-topology demo follow these gates. These are planned capabilities, not implemented runtime APIs.
+
 Status as of 2026-12-04: stages 0–1 work locally. Governance/source refactor integration, task 08 and three task 09 increments are prepared for review, without merging into main/release.
 
 | Increment | Result ready for review |
@@ -12,6 +14,6 @@ Status as of 2026-12-04: stages 0–1 work locally. Governance/source refactor i
 
 Review order: #4 → #5 → #6 → #7 → #8. Current branch, commit, tests and PR: [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md). Dependent PRs explicitly include previous increments until integration; they are not merged automatically.
 
-Further Cloudflare/D1 development is paused until dependencies and communication stabilize; its working branch is preserved. Next come stage 2, then Security/Auth (stage 3), client WSS/Egress, queues/persistence and the full mesh. Internal WS does not implement client sessions, Egress or DO. This task includes no CMS, additional languages or deployments.
+Further Cloudflare/D1 development is paused until dependencies and communication stabilize; its working branch is preserved. The new Network/Security gates now precede resumed platform work; historical stages 2–6 remain context. Internal WS does not implement client sessions, Egress or DO. This task includes no CMS, additional languages or deployments.
 
 Detailed plan: [docs/03-roadmap.md](docs/03-roadmap.md), [handoff](docs/handoff/2026-12-03/00-START-HERE.md), [specification](specification/README.md). The [benchmark](benchmarks/README.md) is the first local baseline after refactoring; no comparable pre-change measurement exists.

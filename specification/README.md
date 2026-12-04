@@ -4,6 +4,8 @@ Adamantum aims to define contracts allowing components to interoperate across ru
 
 ## Contract sources and directory plan
 
+[Network Definition](network/README.md) and [Security Architecture](security/README.md) now contain design drafts for the next increments. They distinguish local components, logical topology and physical deployment, with explicit projection and security gates. They do not claim implemented APIs or cryptographic vectors.
+
 We do not copy existing descriptions. Until stable contracts are extracted, these documents are the design sources:
 
 | Area | Existing source | Target conformance artifact |

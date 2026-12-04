@@ -43,6 +43,8 @@ The runtime invokes registered handlers through a dispatcher outside the subclas
 
 ## Documentation and implementation boundaries
 
+Current next-stage design: [Network Definition](specification/network/README.md), [Security Architecture](specification/security/README.md) and [staged plan](docs/plans/2026-12-04-network-security.md). These are design artifacts, not implemented network/security APIs. The latest owner instruction puts their stabilization before further Cloudflare development.
+
 - [Current status, branches and next step](IMPLEMENTATION_STATUS.md), [roadmap](ROADMAP.md), [changelog](CHANGELOG.md).
 - [Code structure](docs/CODE_STRUCTURE.md), [contribution rules](CONTRIBUTING.md), [AGENTS](AGENTS.md), [ADRs](docs/04-decisions.md).
 - [Dependencies](core/dependencies/README.md), [protocol and models](core/protocol/README.md), [configuration](core/config/README.md).
