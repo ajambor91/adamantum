@@ -1,3 +1,4 @@
+import { DependencyRegistry, LocalDependencyProvider, databaseToken } from '@adamantum/core';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
@@ -30,6 +31,7 @@ class Service extends AbstractService {
     super(config, 'records', {}, envSchema);
     for (const operation of operations) {
       this.defineOperation({
+          dependencies: Object.keys(config.config.operations.find(p => p.operation === operation)?.dependencies ?? {}).length ? { database: databaseToken } : {},
         operation,
         version: 1,
         input: jsonSchema,
@@ -90,7 +92,7 @@ test('service startup rejects missing handlers and handlers without a trusted po
     assert.throws(() => new ServiceDispatcher({
       service: new Service(base.config, operations),
       registry: base.registry,
-      databases: new Map([['records-db', validDatabase()]]),
+      dependencies: new DependencyRegistry(new Map([['records-db', new LocalDependencyProvider(databaseToken, validDatabase())]])),
       runtime: base.runtime,
     }), configurationError);
   }
@@ -112,7 +114,7 @@ test('required database bindings must expose an execute function and boolean cap
     assert.throws(() => new ServiceDispatcher({
       service: new Service(base.config),
       registry: base.registry,
-      databases: new Map([['records-db', database]]),
+      dependencies: new DependencyRegistry(new Map([['records-db', new LocalDependencyProvider(databaseToken, database)]])),
       runtime: base.runtime,
     }), configurationError);
   }

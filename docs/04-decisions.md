@@ -1,5 +1,11 @@
 # 04. Rejestr decyzji
 
+## ADR-007 — refactor źródeł przed nowymi mechanizmami (2026-12-03)
+
+Zachowano handoff autora z `doc2` w `docs/handoff/2026-12-03`. Refactor bazuje na aktualnym main `3e0eff6`, bez włączania roboczego Cloudflare. PR governance #1 pozostaje otwarty i nie jest duplikowany ani automatycznie scalany. Porządkowanie plików nie zmienia protokołu, semantyki walidacji ani publicznych eksportów pakietów. Klasy i ważne kontrakty mają nazwane moduły; małe, wspólne kontrakty koperty pozostają grupą w Message.ts, helpery walidacji w modułach validation.ts. Indexy są wyłącznie re-eksportami. WeakMap handlerów pozostaje prywatny w module AbstractService; wewnętrzny accessor nie jest publicznym eksportem pakietu.
+
+Nowa kolejność: najpierw akceptacja struktury, potem osobny refactor zależności (08), następnie komunikacja komponentów i prawdziwe HTTP/WS (09). Projektowy graf konstrukcji pozostaje acykliczny; przyszły graf dozwolonych połączeń może zawierać cykle z ograniczonym budżetem hop/deadline. Connection Manager pozostaje odpowiedzialnością obsługi klientów, Egress opcjonalny; bez obowiązkowego Network Gateway. Szczegóły przyszłych kontraktów i kryptografii pozostają propozycjami handoffu, bez implementacji w tym PR.
+
 ## Ustalone przez autora projektu
 
 - TypeScript; klasy abstrakcyjne i dziedziczenie API frameworka.
@@ -58,3 +64,46 @@ Publiczne API wykorzystuje dziedziczenie, infrastruktura kompozycję. `AbstractT
 Deadline jest sprawdzany przed wykonaniem oraz po zakończeniu oczekiwanej operacji; ten etap nie przerywa już uruchomionego handlera i nie ma mechanizmu rollback. Timeout nie dowodzi braku zapisu. Brak retry, idempotencji trwałej, resume i exactly-once. Nie obiecujemy gwarancji kolejki ani WebSocketu. Kolejny etap implementuje adapter Cloudflare lokalnie i ścieżki D1 direct/gateway z tym samym handlerem.
 
 Wykonane sprawdzenia i aktualne ograniczenia są zapisane w [raporcie implementacji](06-implementation.md).
+
+## ADR-005 — Git, CI i zatwierdzanie wydań (przyjęte, 2026-12-03)
+
+Właściciel wskazał `ajambor91/adamantum` i zezwolił na automatyczne branche, commity, push oraz PR-y. Repozytorium nie miało historii; `main` i `release` zainicjalizowano etapami 0–1. Kolejne zmiany wymagają brancha roboczego i PR do `main`; brak automatycznego merge, bezpośrednich zmian main/release i force push. Wydania, aktualizacje release i tagi wymagają osobnego zatwierdzenia. Kod pozostaje prototypem.
+
+Brak lokalnych poświadczeń Git rozwiązano publikacją przez istniejący konektor GitHub i pobraniem opublikowanych obiektów. Oryginalny lokalny snapshot zachowano pod pomocniczym branchem; identyczność drzew sprawdzono przed przejściem na main. Nie kopiujemy tokenów konektora do shella. Docelowe zabezpieczenia PR/review/statusów opisuje CONTRIBUTING; brak narzędzia administracyjnego nie oznacza, że reguły zostały skonfigurowane.
+
+CI obejmuje lint, strict typecheck, build, rozłączne grupy testów, przykład oraz strukturalną kontrolę niezależności core. Nie uruchamia deploymentu ani publikacji pakietów. IMPLEMENTATION_STATUS przechowuje stan sesji i następny krok, a istniejące docs/core nadal definiują architekturę.
+
+## ADR-006 — kierunek wielojęzykowy (przyjęte, 2026-12-03)
+
+TypeScript jest pierwszą implementacją referencyjną. Docelowo standard ma pozwalać na runtime Java/Quarkus/GraalVM, Python, C#/.NET/Native AOT i hybrydowy mesh. Kierunek adapterów i plan kontraktów zapisano w `specification/README.md`, odsyłając do istniejących specyfikacji. Nie uznajemy typów TS za standard interoperacyjności, nie deklarujemy jeszcze zgodności wielojęzykowej i nie implementujemy dodatkowych runtime w tym zadaniu. Brak stabilizacji schematów i kryptograficznych wektorów testowych pozostaje jawnym ograniczeniem.
+
+## ADR-008 — jawne zależności operacji (2026-12-04)
+
+Przygotowano integrację #1/#3 w PR #4 (bez merge main). Zadanie 08 bazuje na tej zależności zgodnie z poleceniem właściciela. API 0.2 usuwa specjalny dostęp DB z context/dispatchera i dataAccess/database z manifestu. Kod określa tokeny, manifest przypisuje scope/binding, registry dostarcza implementacje. Provider local lub factory; dokładna zgodność aliasów i tokenów, capabilities i dozwolone operacje są egzekwowane. Cleanup po każdym przebiegu, brak automatycznych retry. Token/scope strategy to zaufany kod, nie sandbox. Envelope nie zmieniono. Generic metadata i operacyjny graf połączeń nie są pełnym kontenerem DI.
+
+## ADR-009 — modele i komunikacja v1 (2026-12-04)
+
+Modele Request/Response/ErrorMessage dziedziczą po AbstractMessage i przechowują immutable DTO. Nazwy RequestMessage/ResponseMessage istniejącego publicznego API nadal oznaczają wire DTO; klasy eksportowane są jako Request/Response, aby nie złamać typowanych plain objects. MessageFactory tworzy metadane; JsonMessageCodec obsługuje JSON tekst, a transport odpowiada za ograniczone UTF-8 bytes. ParseJson nadal odrzuca instancje klas. Typ/korelacja/adresowanie/unknown-fields profilu v1 pozostają bez zmian. Kryptograficzny profil z handoff09 jest projektem, bez security fields i podpisów w obecnym v1.
+
+CommunicationManager jest lokalnym koordynatorem runtime; handler dostaje wyłącznie OperationClient przez strategię zależności. Kontrakt wiąże schematy i logiczną operację. Nowy messageId, wspólny trace, zawężony deadline i zwiększany hopCount. Każdy odbiorca sprawdza własną politykę. Opcjonalne component.outbound oddziela dopuszczone połączenia od konstrukcyjnego DAG dependencies; bez outbound zachowano dotychczasowe deklaracje. Sieciowe połączenia mogą mieć cykle, wykonanie musi respektować globalny budżet.
+
+Wydzielono znaczące walidatory JSON/envelope/config w klasy, kody i typy wire w domenowe constants oraz pochodne FrameworkError. Diagnostyka wewnętrzna nie trafia do klienta. AST pilnuje nazw/własności klas, barrel-only i semantycznych kodów błędów; leaf helpers pozostają funkcjami. ESLint builtin paths są dokładnymi nazwami, aby lokalny folder constants nie był mylony z Node constants; zakaz platform i niezależna kontrola grafu pozostają aktywne.
+
+## ADR-010 — pierwszy prawdziwy transport HTTP (2026-12-04)
+
+@adamantum/node-rpc jest osobnym adapterem Node. Profil dopuszcza wyłącznie statyczne 127.0.0.1, bez publicznych listenerów i deklaracji produkcyjnej tożsamości. Stały receiver jest przypisany przez composition root; header/source nie wybiera callera. Dwa lokalne listenery i niezależne config/runtime komponentów A/B przechodzą rzeczywiste E2E. Bound UTF-8 bytes, pending, timeout, response correlation i cleanup; bez retry. Wymaga uprawnienia listen — sandbox odmówił EPERM, po autoryzowanym uruchomieniu lokalnych testów komplet 75 testów przeszedł. HTTPstatus oddzielono od ERROR koperty; szczegóły w README adaptera.
+
+
+## ADR-011 — wewnętrzny WebSocket i ograniczone zasoby (2026-12-04)
+
+Osobny pakiet Node używa przypiętej biblioteki ws, bez zależności Core od Node/DOM/ws. Peer jest transportem request/reply w obu kierunkach; incoming dispatcher nie korzysta z outgoing pending map. Receiver/caller są przypisane przez zaufany composition root, a publiczny source nie nadaje uprawnień. Profil nasłuchuje wyłącznie na 127.0.0.1 i odrzuca browser Origin. Loopback jest ograniczeniem demonstratora, nie produkcyjną tożsamością; multi-host wymaga oddzielnego uwierzytelnionego profilu.
+
+Pending ma cap, deadline, unikalne ID i cleanup. Reply sprawdza adresy/operację/wersję/korelację; niezamówiony lub późny nie kończy innego requestu. Frame bytes, UTF-8, incoming concurrency, bufor wysyłki i liczba peerów są ograniczone. Globalny limiter pracy utrzymuje permit po disconnect do zakończenia handlera, aby churn połączeń nie omijał limitu. Heartbeat wykrywa niemy peer. Reconnect jest jawny, z ograniczonym backoff, i zwraca nową capability do ponownego wstrzyknięcia przez root. Nigdy nie odtwarza pending wywołań; timeout/disconnect nie cofa efektów. Testy używają rzeczywistych listenerów i tych samych handlerów co InMemory/HTTP.
+
+## ADR-012 — publiczny profil v1 i pomiary (2026-12-04)
+
+Wyodrębniono normatywny schemat faktycznie obsługiwanego publicznego JSON v1 oraz językowo neutralne valid/invalid/UTF-8 fixtures w specification. Ajv jest zależnością testową, nie Core. Schema waliduje strukturę; relacje czasu, bytes/depth/hop, ACL i korelację egzekwuje runtime. Dodanie security/causation/nowych typów wymaga jawnego profilu lub wersji. Nie zmieniono legacy JSON.parse ani semantyki duplicate keys; nie przedstawiamy JSON.stringify jako JCS.
+
+Projekt secured JSON pozostaje otwartą decyzją etapu Security: chroniona projekcja header+routing+payload, RFC8785 JCS, detached JWS z przypiętym alg/kid/typ, oddzielny authorization JWT związany z digest/issuer/audience/scope i weryfikowanym callerem. Szczegóły i nierozstrzygnięty model podpisującego opisuje handoff09 §6. Brak implementacji, kluczy, podpisów i kryptograficznych wektorów w obecnym v1; chronione polityki pozostają fail-closed. Nie wybieramy samodzielnie modelu issuera ani własnych prymitywów.
+
+Pierwszy benchmark po refaktorze oddziela raw-domain, walidację/kopie, codec i pełne ścieżki InMemory 1/5/10 hopów. Mierzy 3 wielkości payload, 2 poziomy concurrency, percentyle/throughput/CPU/RSS/heap i osobny sampling alokacji V8. Raw-domain nie ma równoważnych gwarancji; heap delta nie jest sumą alokacji. Wyniki przechowują fingerprint źródeł i metodę, bez produkcyjnych prognoz, CI threshold ani twierdzenia o regresji wobec nieistniejącego baseline sprzed zmian.

@@ -2,7 +2,7 @@
 
 ## Implementacja etapów 0–1
 
-[`AbstractDatabaseAdapter`](index.ts) udostępnia `execute(operationId, parameters)` i jawne capabilities durable/atomicBatch. [`FakeDatabaseAdapter`](../../adapters/in-memory/src/index.ts) wykonuje wyłącznie zarejestrowane operacje; `databaseOperation` wiąże ich schematy i handler. Nie przyjmuje raw SQL i nie deklaruje trwałości ani transakcji. Ten sam serwis może otrzymać inną implementację abstrakcji. State/Object/MessageStore oraz mechanizmy spójności opisane poniżej nie są jeszcze dostępne.
+[`AbstractDatabaseAdapter`](AbstractDatabaseAdapter.ts) udostępnia `execute(operationId, parameters)` i jawne capabilities durable/atomicBatch. [`FakeDatabaseAdapter`](../../adapters/in-memory/src/FakeDatabaseAdapter.ts) wykonuje wyłącznie zarejestrowane operacje; `databaseOperation` wiąże ich schematy i handler. Nie przyjmuje raw SQL i nie deklaruje trwałości ani transakcji. Ten sam serwis może otrzymać inną implementację abstrakcji. State/Object/MessageStore oraz mechanizmy spójności opisane poniżej nie są jeszcze dostępne.
 
 Każdy typ przechowywania za kontraktem. Nie utożsamiamy adaptera transportu (przesył) z adapterem zapisu (trwałość). Adapter może być lokalny lub zdalny proxy przez Gateway. Framework nie wymaga jednej bazy.
 

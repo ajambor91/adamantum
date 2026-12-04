@@ -1,8 +1,11 @@
-# Message Protocol v1 (draft)
+# Message Protocol v1
 
-## Implementacja etapów 0–1
+## Aktualna implementacja publicznego v1
 
-[`index.ts`](index.ts) implementuje podzbiór JSON: `REQUEST`, `RESPONSE`, `ERROR`, `routing.operationVersion`, czasy Unix w milisekundach, schemaVersion 1 i contentType application/json. `validateRequest` przyjmuje obiekt lub zakodowany JSON; sprawdza strukturę, deadline, hop count, limit bajtów i głębokości. `validateResponse` sprawdza strukturę; dispatcher dodatkowo sprawdza korelację i adresy. Walidacja tworzy głęboko zamrożoną kopię i odrzuca m.in. nieznane pola, gettery i niebezpieczne klucze. Nie ma jeszcze sekcji security, digestu, podpisów ani pozostałych typów wiadomości opisanych niżej. Szczegóły: [ADR-003](../../docs/04-decisions.md).
+[Walidatory](validators/EnvelopeValidator.ts) implementują podzbiór JSON: `REQUEST`, `RESPONSE`, `ERROR`, `routing.operationVersion`, czasy Unix w milisekundach, schemaVersion 1 i contentType application/json. `validateRequest` przyjmuje obiekt lub zakodowany JSON; sprawdza strukturę, deadline, hop count, limit bajtów i głębokości. `validateResponse` sprawdza strukturę; dispatcher dodatkowo sprawdza korelację i adresy. Walidacja tworzy głęboko zamrożoną kopię i odrzuca m.in. nieznane pola, gettery i niebezpieczne klucze. Nie ma jeszcze sekcji security, digestu, podpisów ani pozostałych typów wiadomości opisanych niżej. Szczegóły: [ADR-003](../../docs/04-decisions.md).
+
+
+Modele `Request`/`Response`/`ErrorMessage` dziedziczą po AbstractMessage i przechowują immutable DTO. MessageFactory tworzy request, response i bezpieczny error; JsonMessageCodec koduje DTO i odtwarza allowlisted modele. parseJson nie przyjmuje instancji klas. Dotychczasowe typy RequestMessage/ResponseMessage pozostają DTO. [Normatywny profil publiczny](../../specification/protocol/v1/README.md) i [wektory zgodności](../../specification/conformance/v1/README.md) określają faktyczny wire. Poniższe rozszerzenia security/causation/ACK/cancel są projektem przyszłego, jawnie wybieranego profilu.
 
 Wiadomość to neutralna reprezentacja danych; nie jest `Request` Cloudflare, obiektem WS ani rekordem Queue. Core operuje na modelu, adapter koduje/dekoduje i przesyła. JSON na początek; opcjonalny MessagePack później. Odrzuć nieznaną wersję/operację, niebezpieczne klucze i dane przekraczające limity przed kosztowną obsługą.
 
