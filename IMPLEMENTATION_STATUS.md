@@ -1,6 +1,6 @@
 # Implementation status
 
-2026-12-04; current branch `docs/english-project-text`, based on current main plus the prepared implementation from `feature/internal-websocket-transport`. Previous meaningful commit: `6a52a48bf75afa7143ec74c8d2e0e062c8e80f19` (completed 08/09 handoff). This report records the English translation checkpoint and does not contain its own commit SHA. Main/release are unchanged.
+2026-12-04; current branch `docs/english-project-text`, [PR #9](https://github.com/ajambor91/adamantum/pull/9), dependent on #8. Last meaningful translation commit: `700175fd9405a57331398dc7eae9baafc6a55174`, based on `6a52a48` (completed 08/09 handoff). This separate report records publication and does not contain its own commit SHA. Main/release are unchanged.
 
 ## Current task — English project text
 
@@ -8,7 +8,7 @@ Translated project README files, AGENTS, contribution rules, changelog, roadmap,
 
 No runtime source, public API, protocol identifier, configuration value, test behavior or benchmark measurement changed. Intentional Unicode encoding/size test samples remain unchanged, including their golden UTF-8 bytes. Original untracked `doc2/` and `docs/struktura` materials remain untouched; their tracked handoff copies are translated.
 
-Verification in this task: `npm run check` on Node 24.21.0 passed **90/90 tests**, with zero skipped/todo; AST, lint, strict typecheck, build, Core independence and read/write example passed. Core: 94 modules/375 edges, no platform dependencies or cycles. Documentation audit: all 45 tracked Markdown files are English (44 translated, one already English); no broken local links or unbalanced code fences. Executable documentation snippets are unchanged apart from comments. Exact next step: publish the translation as a dependent PR, verify remote CI, then await the owner's review and integration decision.
+Verification in this task: `npm run check` on Node 24.21.0 passed **90/90 tests**, with zero skipped/todo; AST, lint, strict typecheck, build, Core independence and read/write example passed. Core: 94 modules/375 edges, no platform dependencies or cycles. Documentation audit: all 45 tracked Markdown files are English (44 translated, one already English); no broken local links or unbalanced code fences. Executable documentation snippets are unchanged apart from comments. The translation is committed and published in PR #9; its tree matches the local index, and the secret-pattern scan of files/history found no matches. Exact next step: review #9 after #8, checking the latest CI and conflicts before owner-controlled integration. CI for this report commit is tracked on PR #9; local checks above cover the unchanged runtime.
 
 ## Implementation result and integration order
 
