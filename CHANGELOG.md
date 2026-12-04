@@ -6,6 +6,8 @@ The project follows Semantic Versioning and uses `vX.Y.Z` tags. There are no app
 
 ### Added
 
+- Network/Security architecture design and ADR-013/014: three architecture levels, minimal local projections, static discovery and a separate secured-profile implementation plan. These are design artifacts; Cloudflare remains paused.
+
 - Refactor 1a: named modules, barrel-only AST checks and public export comparison.
 - Integration of PR #1 and #3 on a separate branch; four conflicts resolved without losing CI checks.
 - Typed operation dependencies, token contracts, local/factory providers, scope/capabilities and cleanup.

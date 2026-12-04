@@ -1,0 +1,71 @@
+# Refaktoryzacja struktury kodu Adamantum
+
+Przed kontynuowaniem kolejnych etapów implementacji przeprowadź refaktoryzację strukturalną całego istniejącego kodu.
+
+Utwórz branch `refactor/core-file-structure` z aktualnego `main`.
+
+## Problem
+
+Obecna implementacja grupuje większość klas, interfejsów, walidatorów i funkcji w plikach `index.ts`. Jest to nieakceptowalna struktura dla rozwijanego, modularnego frameworka.
+
+## Wymagania
+
+- Każda istotna klasa powinna znajdować się w osobnym pliku nazwanym zgodnie z nazwą klasy.
+- Istotne interfejsy i kontrakty powinny mieć własne pliki.
+- Ściśle powiązane drobne typy i funkcje pomocnicze mogą znajdować się razem.
+- Stosuj PascalCase dla plików zawierających klasy i główne kontrakty.
+- Organizuj katalogi według odpowiedzialności funkcjonalnych.
+- Pliki `index.ts` mają pełnić wyłącznie funkcję publicznych punktów eksportowania API.
+- Nie umieszczaj implementacji klas, walidatorów, dispatcherów ani logiki biznesowej w `index.ts`.
+- Wewnątrz pakietów stosuj bezpośrednie importy z właściwych plików, unikając cyklicznych zależności przez barrel files.
+- Zachowaj jawne publiczne API oraz istniejącą enkapsulację elementów wewnętrznych.
+- Nie eksportuj prywatnych mechanizmów tylko po to, aby ułatwić refaktoryzację.
+
+## Zakres
+
+Uporządkuj wszystkie istniejące moduły Core, w szczególności:
+
+- config
+- protocol
+- messaging
+- runtime
+- routing
+- service
+- transport
+- persistence
+
+Wydziel odpowiednie katalogi dla dispatcherów, rejestrów, walidatorów, wiadomości, błędów i kontraktów.
+
+Uporządkuj także adapter InMemory oraz minimalną aplikację przykładową. Oddziel serwis biznesowy, router, schematy danych, konfigurację i composition root.
+
+Dostosuj strukturę testów do nowych modułów, zachowując istniejące testy integracyjne i end-to-end.
+
+## Ograniczenia
+
+Jest to refaktoryzacja strukturalna, a nie zmiana zachowania frameworka.
+
+- Nie zmieniaj semantyki protokołu.
+- Nie zmieniaj publicznego API bez uzasadnionej konieczności.
+- Nie osłabiaj mechanizmów bezpieczeństwa ani walidacji.
+- Zachowaj niezależność Core od platform i adapterów.
+- Nie usuwaj istniejących testów.
+- Nie rozpoczynaj implementacji nowych funkcjonalności.
+- Nie dodawaj pustych klas tylko na potrzeby przyszłych etapów.
+
+## Standard dla dalszego rozwoju
+
+Zapisz powyższe zasady w `AGENTS.md` oraz utwórz `docs/CODE_STRUCTURE.md`.
+
+Dodaj automatyczną kontrolę struktury kodu, w szczególności zakaz implementowania klas i logiki wykonawczej w plikach `index.ts`.
+
+Zasady mają obowiązywać również przyszłe moduły Security, Auth, Gateway, Cloudflare oraz pozostałe adaptery.
+
+## Zakończenie
+
+Uruchom `npm run check` oraz `npm run example`. Wszystkie dotychczasowe testy muszą nadal przechodzić.
+
+Zaktualizuj dokumentację, wykonaj commit, push i utwórz Pull Request do `main`.
+
+Przedstaw drzewo nowej struktury, wyniki testów i ewentualne zmiany publicznego API.
+
+Nie wykonuj automatycznego merge. Nie kontynuuj kolejnych etapów przed integracją refaktoryzacji.

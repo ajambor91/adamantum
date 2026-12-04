@@ -1,5 +1,7 @@
 # 03. Implementation plan for agents
 
+Priority update, 2026-12-04: the [new owner handoff](handoff/2026-12-04/10-NETWORK-AND-SECURITY.md), ADR-013/014 and [Network/Security plan](plans/2026-12-04-network-security.md) supersede the earlier Cloudflare-before-Security sequence below. Current starting increment: integrated Core review plus Network/Security design, then static definition/projection and explicit security gates. Cloudflare stays paused. Historical stage descriptions are retained.
+
 Status as of 2026-12-04: **stages 0 and 1 are implemented locally**, and increments 08/09 are ready for review (dependencies, communication, real Node HTTP/WS). Scope, executed checks and limitations: [implementation report](06-implementation.md). Stages 2–6 remain planned.
 
 Updated handoff order: first 1a — source file refactor; after acceptance, 1c — generic operation dependencies (08); then component communication and real HTTP/WS (09). The first local [post-refactor benchmark](../benchmarks/README.md) measures validation/codec and 1/5/10 hops; there is no comparable pre-change result. Cloudflare/D1 is deferred, and work on `feature/cloudflare-runtime` is preserved. The [handoff](handoff/2026-12-03/00-START-HERE.md) describes the direction; [ROADMAP](../ROADMAP.md) describes current scope and review order.

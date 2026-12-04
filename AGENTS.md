@@ -2,7 +2,9 @@
 
 ## Handoff and current priority
 
-Read the [2026-12-03 handoff](docs/handoff/2026-12-03/00-START-HERE.md), especially files 01, 08 and 09. First refactor sources without changing behavior; after acceptance, refactor operation dependencies separately, then implement component communication and real transports. Further Cloudflare development is deferred; preserve its existing branch. Do not combine these tasks in one PR. Record current results and the exact next step in IMPLEMENTATION_STATUS.md. Until governance is integrated, follow the owner's Git rules: a separate branch from current main, Conventional Commits, push and PR without automatic merge, no direct changes to main/release and no force push.
+Read the [2026-12-04 owner handoff](docs/handoff/2026-12-04/10-NETWORK-AND-SECURITY.md), the [Network/Security plan](docs/plans/2026-12-04-network-security.md), ADR-013/014 and IMPLEMENTATION_STATUS.md. The previous 2026-12-03 handoffs remain historical context. The accepted Core chain is consolidated on a review branch, with paused Cloudflare excluded. Distinguish Component Architecture, Logical Network Architecture and Physical Deployment Architecture. Next implement bounded static Network Definition and local projection, then the explicit Security gates; generic infrastructure and the A/B/C multi-topology demo follow stabilization. No mandatory central registry/router or global CommunicationManager.
+
+The owner's latest instruction supersedes the earlier Cloudflare-before-Security ordering. Preserve existing Cloudflare work and keep further implementation paused until network/security contracts stabilize. Work in separate testable branches/PRs with explicit dependencies, Conventional Commits and progress pushes. No automatic main/release merge, force push, deployment, package publication or release. Read the status before starting; do not rebuild the framework or replay overlapping PR histories.
 
 ## Goal and constraints
 
@@ -24,7 +26,7 @@ Implement the framework, not a CMS. TypeScript is the first reference implementa
 
 ## Sequence
 
-Follow the stages in docs/03-roadmap.md. Start with contracts, in-memory transport, configuration and a minimal flow test. Then implement Cloudflare adapters, security and the full mesh. Make small, testable changes. Do not generate dozens of Workers before one flow works.
+Follow the stages in docs/03-roadmap.md. Start with contracts, in-memory transport, configuration and a minimal flow test. The current Network/Security plan takes priority over the historical platform stage order. Make small, testable changes. Do not generate dozens of Workers before one flow works.
 
 If a requirement is ambiguous, record the decision and rationale in docs/04-decisions.md. Choose fail-closed for security blockers. Keep framework code separate from examples. At the end of each stage, report tests run, limitations and the next step. Do not claim to have run tests you did not run.
 
@@ -38,7 +40,7 @@ If a requirement is ambiguous, record the decision and rationale in docs/04-deci
 - A PR describes the result, architectural decisions, tests, limitations and next step. Do not weaken CI or validation to obtain a green result.
 - Follow SemVer and update CHANGELOG.md. Change `release` and `vX.Y.Z` tags only after separate release approval from the owner. The initial implementation is not production ready.
 - After every session, update IMPLEMENTATION_STATUS.md with the branch, last meaningful commit, working features, tests actually run, issues and exact next step. Do not try to include a commit's own SHA inside that commit; reference the previous meaningful commit and explain the report's role.
-- Do not start deployment or package publication automatically. Start stage 3 only after stage 2 is complete.
+- Do not start deployment or package publication automatically. Follow the updated Network/Security gates in ADR-013/014 before resuming platform work.
 
 ## Multilanguage direction
 
@@ -55,6 +57,8 @@ Develop protocol, security, configuration and capability contracts in `specifica
 - Integrate PR #1 and #3 only on a review branch; no automatic main/release merge. Implement 08 and 09 in separate dependent increments; Cloudflare is paused.
 - Write project documentation, comments and explanatory text in English. Preserve protocol identifiers and intentional Unicode test data.
 
-## Resume point after implementing 08/09
+## Network and Security standards
 
-Dependencies, models/clients and Node HTTP/WS transports are prepared in dependent PRs; IMPLEMENTATION_STATUS.md contains current numbers and evidence. Do not reimplement these modules on stale main. The next step is review and the owner's integration decision, preserving CI and history. After the model stabilizes, plan to resume stage 2 on the preserved Cloudflare branch; Security and later stages remain subject to roadmap gates.
+Separate logical component/address, admitted physical instance, endpoint, transport, deployment platform and communication policy. Static/dynamic discovery never grants permissions. Project minimal local configuration without secrets or global registries in handlers. Preserve construction DAG checks and bounded communication cycles. Do not silently change current public API/wire semantics to fit topology metadata.
+
+Strict duplicate-aware JSON must precede signing. Separate component signing keys from SecurityService issuer keys, user principal from component actor, message integrity from authorization and channel authentication. Use reviewed JOSE/JCS/crypto adapters and language-neutral vectors; do not claim cryptography from interfaces or mocks. Protected requirements fail closed; loopback public profiles are explicit. Preserve historical benchmark artifacts; new runs use exclusive timestamp/source files. Agents System business logic remains outside this repository.
