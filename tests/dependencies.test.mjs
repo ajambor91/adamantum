@@ -67,3 +67,17 @@ test('partial acquisition and invalid lease contracts release prior resources', 
 test('an explicit null capability declaration is rejected rather than silently defaulted',()=>{
  assert.throws(()=>setup({spec:{db:databaseToken},bindings:{db:{...definition('a'),capabilities:null}},providers:new Map([['a',new LocalDependencyProvider(databaseToken,db([]))]])}),{code:'CONFIGURATION_ERROR'});
 });
+
+test('scope close is awaited by concurrent callers and releases every lease once in reverse order', async()=>{
+ const {DependencyScope} = await import('../core/dist/dependencies/DependencyScope.js');
+ const scope = new DependencyScope(),released=[];
+ let release;
+ const barrier = new Promise(resolve=>{release=resolve;});
+ scope.add(()=>{released.push('first');});
+ scope.add(async()=>{released.push('second');await barrier;throw new Error('private cleanup detail');});
+ const one=scope.close(),two=scope.close();
+ assert.equal(scope.active,false);assert.equal(one,two);assert.deepEqual(released,['second']);
+ const checks=Promise.all([assert.rejects(one,/Dependency cleanup failed/),assert.rejects(two,/Dependency cleanup failed/)]);
+ release();await checks;assert.deepEqual(released,['second','first']);
+ await assert.rejects(scope.close(),/Dependency cleanup failed/);assert.deepEqual(released,['second','first']);
+});

@@ -1,6 +1,6 @@
 # Local baseline after refactoring 08/09
 
-Run: `npm run benchmark` (build + `node benchmarks/baseline.mjs`). The script writes JSON/CSV to results; preserve previous files under a new name before the next comparison. No external services. This is the first baseline after the changes; no comparable pre-refactor measurement exists.
+Run: `npm run benchmark` (build + `node benchmarks/baseline.mjs`). The script writes a new timestamp/source-named JSON/CSV pair to results using exclusive creation. It never overwrites the historical local-baseline files. No external services. This is the first baseline after the changes; no comparable pre-refactor measurement exists.
 
 ## Method and provenance
 

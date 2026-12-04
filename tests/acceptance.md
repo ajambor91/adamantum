@@ -2,6 +2,8 @@
 
 ## Current verification — 2026-12-04
 
+Integration review adds rejected HTTP streaming-body cancellation and concurrent/reverse-order dependency cleanup regressions: **92/92** tests. The 90-test results below describe the preceding implementation baseline; [review evidence](../docs/reviews/2026-12-04-core-integration.md) and IMPLEMENTATION_STATUS record current commands.
+
 `npm run check` was executed on Node 22.13.0, 24.21.0 and 26.10.0: **90/90 tests**, no skipped/todo; AST, lint, strict types (including compile-time negative cases), build, Core independence and the read/write example pass. Core: 94 modules and 375 edges, without platforms or cycles. Network tests use real 127.0.0.1 sockets and require sandbox listen permission.
 
 | Scope | Executable evidence |

@@ -19,7 +19,13 @@ The project follows Semantic Versioning and uses `vX.Y.Z` tags. There are no app
 - Initial `main` and `release` branches in `ajambor91/adamantum`, PR and Conventional Commit rules, status report and release approval process.
 - CI workflow, Core independence checks and a language-independent specification direction.
 
+### Fixed
+
+- Cancel rejected HTTP streaming bodies and share/drain dependency scope cleanup completion. Added real-connection and concurrent cleanup regressions.
+
 ### Changed
+
+- Write benchmark runs to exclusive timestamp/source-named files, preserving historical baseline artifacts.
 
 - Translate project documentation, handoffs, diagram labels and explanatory text into English; preserve API identifiers and intentional Unicode test vectors.
 

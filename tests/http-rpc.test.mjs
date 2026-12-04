@@ -1,3 +1,4 @@
+import { clearTimeout } from 'node:timers';
 const { fetch } = globalThis;
 import assert from 'node:assert/strict';import test from 'node:test';
 import {HttpRpcServer,HttpRpcTransport} from '@adamantum/node-rpc';
@@ -32,4 +33,26 @@ test('HTTP configuration is a validated immutable snapshot of caller-owned limit
  const limits={...DEFAULT_LIMITS};const transport=new HttpRpcTransport(new Map(),limits);limits.maxMessageBytes=1;
  assert.equal(transport.limits.maxMessageBytes,DEFAULT_LIMITS.maxMessageBytes);assert.ok(Object.isFrozen(transport.config));assert.ok(Object.isFrozen(transport.limits));
  assert.throws(()=>new HttpRpcTransport(new Map(),{...DEFAULT_LIMITS,maxHops:0}),{code:'CONFIGURATION_ERROR'});
+});
+
+test('HTTP rejected streaming responses release the body and connection before returning', async t => {
+ const {createServer} = await import('node:http');
+ const {once} = await import('node:events');
+ for (const [status,media] of [[503,'application/json'],[200,'text/plain']]) {
+  let disconnected;
+  const closed = new Promise(resolve => { disconnected = resolve; });
+  const server = createServer((req,res) => {
+   req.resume();res.on('close',disconnected);
+   res.writeHead(status,{'content-type':media});res.write('untrusted stream');
+  });
+  t.after(() => { server.closeAllConnections();server.close(); });
+  server.listen(0,'127.0.0.1');await once(server,'listening');
+  const transport = new HttpRpcTransport(new Map([['b',`http://127.0.0.1:${server.address().port}/adamantum/dispatch`]]));
+  await assert.rejects(transport.request('b',factory.request(contract,{}).toWire()),{code:'TRANSPORT_ERROR'});
+  let timer;
+  try { assert.equal(await Promise.race([closed.then(()=>true),new Promise(resolve=>{timer=setTimeout(()=>resolve(false),500);})]),true); }
+  finally { clearTimeout(timer); }
+  assert.equal(transport.pendingCount,0);
+  server.closeAllConnections();await new Promise(resolve=>server.close(resolve));
+ }
 });

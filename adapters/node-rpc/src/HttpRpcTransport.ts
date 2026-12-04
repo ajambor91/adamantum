@@ -26,7 +26,11 @@ export class HttpRpcTransport extends AbstractTransport {
     const timer = setTimeout(()=>{timedOut=true;controller.abort();},Math.min(this.timeoutMs,request.header.expiresAt-Date.now()));
     try {
       const response = await fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(request),signal:controller.signal,redirect:'error'});
-      if (!response.ok || response.headers.get('content-type')?.split(';')[0] !== 'application/json' || !response.body) throw new TransportError('HTTP RPC rejected');
+      if (!response.ok || response.headers.get('content-type')?.split(';')[0] !== 'application/json' || !response.body) {
+        // Release a rejected streaming response instead of retaining its connection until GC.
+        await response.body?.cancel();
+        throw new TransportError('HTTP RPC rejected');
+      }
       const reader=response.body.getReader(), chunks: Uint8Array[]=[];let bytes=0;
       try {while(true){const chunk=await reader.read();if(chunk.done)break;bytes+=chunk.value.byteLength;if(bytes>this.limits.maxMessageBytes)throw new TransportError('HTTP response too large');chunks.push(chunk.value);}}finally{await reader.cancel();reader.releaseLock();}
       if(Date.now()>=request.header.expiresAt)throw new DeadlineExceededError();

@@ -1,5 +1,5 @@
 import {Session} from 'node:inspector';
-import {writeFileSync,readFileSync,readdirSync} from 'node:fs';
+import {writeFileSync,readFileSync,readdirSync,mkdirSync} from 'node:fs';
 import {join,relative} from 'node:path';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
@@ -59,6 +59,8 @@ try {
   report.allocationProfiles.push({name,calls:200,payloadTextBytes:1024,samplingIntervalBytes:4096,estimatedAllocatedBytes:total(profile.head)});
  }
 } finally {session.disconnect();}
-writeFileSync('benchmarks/results/local-baseline.json',JSON.stringify(report,null,2)+'\n');
-const columns=Object.keys(report.rows[0]);writeFileSync('benchmarks/results/local-baseline.csv',columns.join(',')+'\n'+report.rows.map(r=>columns.map(c=>r[c]).join(',')).join('\n')+'\n');
-console.log(`Saved ${report.rows.length} measured rows; source ${report.metadata.sourceSha256}.`);
+mkdirSync('benchmarks/results',{recursive:true});
+const output = `benchmarks/results/run-${report.metadata.timestamp.replace(/[-:.]/g,'')}-${report.metadata.sourceSha256.slice(0,12)}`;
+writeFileSync(`${output}.json`,JSON.stringify(report,null,2)+'\n',{flag:'wx'});
+const columns=Object.keys(report.rows[0]);writeFileSync(`${output}.csv`,columns.join(',')+'\n'+report.rows.map(r=>columns.map(c=>r[c]).join(',')).join('\n')+'\n',{flag:'wx'});
+console.log(`Saved ${report.rows.length} measured rows to ${output}.{json,csv}; source ${report.metadata.sourceSha256}.`);
