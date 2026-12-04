@@ -1,21 +1,32 @@
 # Stan implementacji
 
-2026-12-04; branch `feature/internal-websocket-transport`. Poprzedni istotny commit `37e25ab` (HTTP, PR #7); ten raport to checkpoint końcowej implementacji WS/kontraktów przed publikacją. Main/release niezmienione.
+2026-12-04; branch `feature/internal-websocket-transport`, [PR #8](https://github.com/ajambor91/adamantum/pull/8). Ostatni istotny commit implementacji: `9c47fda6470efe1f9e261cefd512dfe562df2a0b`. Niniejszy raport jest osobnym podsumowaniem po publikacji; nie zawiera własnego SHA. Implementacja zleconych przyrostów jest zakończona i oczekuje review. Main/release niezmienione.
 
-## Wynik
+## Wynik i kolejność integracji
 
-- Integracja PR #1 i #3 przygotowana w PR #4 (`6c8ac21`): cztery konflikty rozwiązane, CI/test grouping/AST/dokumentacja zachowane, bez merge main.
-- Zadanie 08: PR #5 (`b66861f`), typowane zależności, local/factory provider, scope, capabilities, lifecycle i migracja API 0.2.
-- Zadanie 09 Core: PR #6 (`f87ab0e`), modele/DTO, factory/codec, scoped klienci, globalny hop/deadline, klasy walidatorów/wyjątków i domenowe stałe.
-- Zadanie 09 HTTP: PR #7 (`37e25ab`), prawdziwe lokalne listenery i te same handlery/kontrakty A/B.
-- Zadanie 09 WS: implementacja full duplex, korelacja/pending/cleanup, heartbeat/backpressure, globalny limit pracy po disconnect i jawny reconnect bez replay. Normatywny JSON v1 oraz valid/invalid/UTF-8 fixtures, niezależna weryfikacja Ajv. Konfiguracje transportów są immutable snapshots.
+| PR | Branch / commit implementacji | Wynik |
+|---|---|---|
+| [#4](https://github.com/ajambor91/adamantum/pull/4) | chore/integrate-governance-refactor / 6c8ac21 | Integracja PR #1 i #3; zachowane oba parenty i cztery konflikty rozwiązane (package.json, CHANGELOG, ROADMAP, IMPLEMENTATION_STATUS); CI, test grouping, AST i dokumentacja zachowane |
+| [#5](https://github.com/ajambor91/adamantum/pull/5) | refactor/operation-dependencies / b66861f | 08: tokeny i typy aliasów, local/factory providers, scope/capabilities/cleanup, API0.2 i migracja |
+| [#6](https://github.com/ajambor91/adamantum/pull/6) | feature/component-communication / f87ab0e | 09 Core: modele/DTO/factory/codec, scoped klienci, trace/deadline/hop, walidatory/wyjątki i domenowe stałe |
+| [#7](https://github.com/ajambor91/adamantum/pull/7) | feature/internal-rpc-transport / 37e25ab | 09 HTTP: rzeczywiste lokalne listenery i te same handlery/kontrakty A/B |
+| [#8](https://github.com/ajambor91/adamantum/pull/8) | feature/internal-websocket-transport / 9c47fda | 09 WS: full duplex, pending/korelacja/cleanup, heartbeat/backpressure, globalny limit pracy po disconnect i jawny reconnect bez replay; normative v1, conformance i benchmark |
+
+PR-y są zależne, każdy kierowany do main. Do czasu integracji poprzedników diff kolejnych PR-ów do main obejmuje wcześniejsze przyrosty. Nie wykonano automatycznego merge, force push, deploymentu, tagu ani publikacji pakietów. GitHub potwierdził brak konfliktów PR #4 oraz #8 z main przy obecnym HEAD main. Gdy cel się zmieni, przed integracją powtórzyć weryfikację.
 
 ## Faktyczna weryfikacja
 
-`npm ci --offline --ignore-scripts --no-audit --no-fund` zakończone. `npm run check` na Node 24.21.0 oraz przebiegi przez `npm exec --package=node@VERSION -- npm run check` na 22.13.0 i 26.10.0: **90/90**, zero skipped/todo, AST/lint/strict typecheck/build/przykład poprawne. Core: 94 moduły/375 krawędzi, bez platform i cykli. HTTP/WS rzeczywiste 127.0.0.1; pełne testy wykonano z pozwoleniem na lokalne listen po EPERM w sandboxie.
+- Instalacja z lockfile: lokalnie `npm ci --offline --ignore-scripts --no-audit --no-fund`; CI wykonało zwykłe `npm ci`.
+- `npm run check` na Node 24.21.0 oraz `npm exec --package=node@VERSION -- npm run check` na 22.13.0 i 26.10.0: **90/90 testów**, zero skipped/todo; AST, lint, strict typecheck (także testy typów), build i przykład read/write poprawne.
+- Core: 94 moduły/375 krawędzi, bez platform i cykli. Zero zależności runtime Core. HTTP/WS rzeczywiste 127.0.0.1, niezależne config/runtime; pełne testy wykonano z pozwoleniem na lokalne listen po EPERM w sandboxie.
+- Zdalne CI implementacji 9c47fda: [run 47232031477](https://github.com/ajambor91/adamantum/actions/runs/47232031477), oba verify (22.13.0 i 26.10.0) **success**. Push i pull_request CI wcześniejszych PR #4–#7 również success. Kolejny commit raportowy wywoła osobny przebieg CI.
+- `npm run benchmark`: 150 serii + osobny sampling alokacji, JSON/CSV i [metoda/ograniczenia](benchmarks/README.md). Pierwszy baseline po refaktorze; brak porównywalnego pomiaru sprzed zmian. Fingerprint wskazuje rzeczywiste niecommitowane drzewo pomiaru i jego parent, bez mylenia tych identyfikatorów.
+- Skan publikowanych plików i istniejącej historii: bez dopasowań zastosowanych wzorców sekretów. Drzewo GitHub porównano z lokalnym indeksem przed synchronizacją brancha; zgodne.
 
-Pierwszy benchmark po refaktorze jest osobnym artefaktem końcowego raportu; metoda i wyniki: benchmarks/README.md. Nie ma porównywalnego pomiaru sprzed zmian. Profile sieciowe są lokalne, bez produkcyjnego uwierzytelnienia. Brak Security/JCS/JWS, durable retry/queue i deploymentu; protected policies fail-closed. API0.2 jawnie usuwa context.database/dataAccess; wire v1 zachowany.
+## Ograniczenia i dokładny następny krok
 
-## Dokładny następny krok
+Review i decyzja właściciela o integracji **#4 → #5 → #6 → #7 → #8**. Przed każdym merge odświeżyć status CI i konflikty; nie rozpoczynać ponownie implementacji na starym main. Po stabilizacji 08/09 zaplanować wznowienie etapu 2, zachowując istniejącą pracę Cloudflare. Etap3 dopiero po etapie2.
 
-Opublikować checkpoint WS, następnie wyniki benchmarku i raport z numerem PR; zweryfikować zdalne CI. Kolejność review #4 → #5 → #6 → #7 → WS, decyzja o merge należy do właściciela. Po stabilizacji modelu wrócić do planowania etapu2; branch Cloudflare/PR #2 zachowany i wstrzymany. doc2 oraz docs/struktura to oryginalne nieśledzone materiały użytkownika, pozostają nietknięte. Reguły administracyjne ochrony branchy nie zostały włączone przez narzędzie (szczegóły CONTRIBUTING).
+Profile sieciowe są lokalne, bez produkcyjnego uwierzytelnienia/TLS. Brak Security/JCS/JWS, durable retry/queue i kryptograficznych wektorów; protected policies fail-closed. API0.2 jawnie usuwa context.database/dataAccess na rzecz deps; wire v1 zachowany. JSON.parse nie wykrywa duplicate keys; canonical profile wymaga osobnej wersji/decyzji. Timeout nie cofa skutków ubocznych. Nie zaimplementowano CMS-a.
+
+Cloudflare/PR #2 (`d843971`) zachowany i wstrzymany; main/release nadal `3e0eff6`. `doc2/` oraz `docs/struktura` to oryginalne nieśledzone materiały użytkownika, pozostają nietknięte. Reguły administracyjne ochrony branchy nie zostały włączone przez narzędzie (szczegóły CONTRIBUTING). Brak lokalnych poświadczeń push rozwiązano autoryzowanym konektorem GitHub, bez kopiowania tokenów.

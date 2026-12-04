@@ -1,8 +1,8 @@
 # Messaging Core
 
-## Implementacja etapów 0–1
+## Aktualna implementacja
 
-[`index.ts`](index.ts) zawiera `OperationRegistry`, `RouterDispatcher`, `ServiceDispatcher` i transportowy `MessageDispatcher`. Dostępne są bezpośrednie, oczekiwane wywołania i skorelowane odpowiedzi inline. Rejestr wskazuje wyłącznie statyczne bindingi; wynik musi mieć zgodne correlationId, adresy i operację. Błędy handlera są sanitizowane. Deadline jest sprawdzany na granicach wykonania i nie wycofuje zapisu. Klient messaging, publish/subscribe, cancel, queue, Egress i MessageStore opisane niżej nie są jeszcze dostępne.
+[`index.ts`](index.ts) zawiera `OperationRegistry`, `RouterDispatcher`, `ServiceDispatcher` i transportowy `MessageDispatcher`. Dostępne są bezpośrednie, oczekiwane wywołania i skorelowane odpowiedzi inline. Rejestr wskazuje wyłącznie statyczne bindingi; wynik musi mieć zgodne correlationId, adresy i operację. Błędy handlera są sanitizowane. Deadline jest sprawdzany na granicach wykonania i nie wycofuje zapisu. Zaimplementowano lokalny CommunicationManager i scoped OperationClient w [communication](../communication/README.md). Publish/subscribe, cancel, queue, Egress i MessageStore opisane niżej nie są jeszcze dostępne.
 
 `AbstractMessagingClient` udostępnia koncepcyjne operacje: request, send, respond, publish, subscribe (jeżeli adapter obsługuje), cancel. `MessageDispatcher` wybiera transport, nie implementuje reguł biznesowych. `MessageSerializer` i `MessageValidator` są wspólnymi komponentami. `MessageStore` jest niezależnym adapterem persistence.
 
