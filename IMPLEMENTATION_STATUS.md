@@ -1,6 +1,6 @@
 # Implementation status
 
-2026-12-04; branch `feature/static-network-definition`, dependent on [design PR #11](https://github.com/ajambor91/adamantum/pull/11) and [integration PR #10](https://github.com/ajambor91/adamantum/pull/10). Previous meaningful commit: `9be51aa7a20bdbf354f1598d0c06895ac84bc565` (published Network/Security design). This report records the implemented static foundation before publication, not its own SHA. Main/release and paused Cloudflare are unchanged.
+2026-12-04; branch `feature/static-network-definition`, [PR #12](https://github.com/ajambor91/adamantum/pull/12), dependent on [design PR #11](https://github.com/ajambor91/adamantum/pull/11) and [integration PR #10](https://github.com/ajambor91/adamantum/pull/10). Last meaningful implementation commit: `e240e2a3ad0ca73386462573396838336d3355a0`, based on `9be51aa` (published Network/Security design). This separate report records publication and validation, not its own SHA. Main/release and paused Cloudflare are unchanged.
 
 ## Completed work
 
@@ -12,13 +12,13 @@ This is working metadata/discovery/projection functionality. It does not open so
 
 ## Actual verification
 
-- Fresh baseline after resume: npm run check on Node26.10.0, 92/92.
+- Fresh baseline after resume: npm run check on Node26.10.0, 92/92. Final locked reinstall (npm ci --offline --ignore-scripts --no-audit --no-fund) and full check passed 101/101 again.
 - Final N1 npm run check on Node26.10.0 and npm exec --package=node@22.13.0 -- npm run check: **101/101**, zero skipped/todo; AST, lint, strict typecheck, build, Core independence, minimal read/write and static network metadata examples pass.
 - Core: 124 modules/468 edges; no platforms, cycles or runtime dependencies. Public API fixture additions retain all previous exports; validators stay internal.
 - Actual HTTP/WS loopback tests remain in the suite; no external services/deployment. Static projection is tested as data, not presented as network execution or production security.
 - npm exec --package=node@24.21.0 -- npm run benchmark: a separate 150-series run, same Node24/hardware/OS/cases/payload/concurrency/warmup/repeat/sample settings as historical baseline. New files: benchmarks/results/run-20261204T102719108Z-c41c7e9e7c75.{json,csv}. Historical baseline and previous review run are byte-for-byte unchanged. No significant speedup/regression claim from shared-host measurements.
-- PR #10 CI runs 47239096248/47239009660 and #11 runs 47314960084/47314892780 completed success. N1 remote CI will be checked after publication. No CI weakening; only the additional metadata example step was added.
-- Documentation links/fences/English, changed source/public export and secret-pattern audits are required before publication. No keys/secrets or new crypto implementation.
+- PR #10 CI runs 47239096248/47239009660 and #11 runs 47314960084/47314892780 completed success. N1 [pull_request CI 47316518349](https://github.com/ajambor91/adamantum/actions/runs/47316518349) and push CI 47316430231 both passed verify (22.13.0) and verify (26.10.0) on e240e2a. This report commit triggers a separate CI run. No CI weakening; only the additional metadata example step was added.
+- Documentation links/fences/English, public export retention and files/history secret-pattern audits passed before publication. GitHub tree matched the local index; the local branch is synchronized. No keys/secrets or new crypto implementation.
 
 ## Limits and exact next step
 
