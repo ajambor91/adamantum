@@ -1,12 +1,12 @@
 # Cloudflare runtime adapter
 
-Każdy deployment: osobny wrangler config, typed Env, bindings do jawnie zadeklarowanych usług, namespace DO, queue, D1/R2 zgodnie z manifestem. Wygeneruj typy przez wrangler types. Sekrety przez Workers Secrets, lokalne .dev.vars ignorowane przez Git. Środowiska mają odrębne bindingi i klucze. Nie zakładaj automatycznego dziedziczenia bindingów pomiędzy env.
+Each deployment has a separate Wrangler config, typed Env and bindings to explicitly declared services, DO namespaces, queues and D1/R2 according to the manifest. Generate types through wrangler types. Use Workers Secrets; ignore local .dev.vars in Git. Environments have separate bindings and keys. Do not assume bindings are inherited automatically between environments.
 
-- Service Bindings RPC z WorkerEntrypoint i named entrypoints; prywatne usługi bez publicznych routes/workers.dev/preview URLs tam, gdzie możliwe. Gateway i Security udostępniają tylko niezbędne interfejsy.
-- DO dla połączeń WSS, stateful coordination, shardów. Zwykłe Workery skalowane przez platformę. Hibernation API dla incoming WS; outgoing WS nie korzystają z hibernacji.
-- RPC w kontekście wywołania nie jest trwałe. Await lub ograniczone waitUntil tylko dla best-effort; Queues dla niezawodnych zadań.
-- D1 binding w Gatewayu lub direct service według profilu. Batch atomowy w jednej DB. R2 opcjonalnie.
-- Redis: wybór zewnętrznego dostawcy (np. HTTP adapter) lub innej zweryfikowanej integracji. Nie zakładaj, że istnieje natywny Redis binding Cloudflare. Dane logowania tylko w odpowiednich komponentach. Sprawdź ACL i opóźnienia dostawcy.
-- Ustaw kompatybilność i wersje narzędzi przy implementacji, nie na podstawie zgadywania. Sprawdź aktualne limity RPC, queue, DO i CPU; benchmark minimal i full. Nigdy nie wdrażaj produkcji jako część zwykłych testów.
+- Service Bindings RPC with WorkerEntrypoint and named entrypoints; private services without public routes/workers.dev/preview URLs where possible. Gateway and Security expose only necessary interfaces.
+- DO for WSS connections, stateful coordination and shards. Ordinary Workers are scaled by the platform. Hibernation API for incoming WS; outgoing WS do not hibernate.
+- RPC within an invocation is not durable. Await or bounded waitUntil is best-effort only; use Queues for reliable jobs.
+- D1 binding in a Gateway or direct service according to profile. Atomic batch within one DB. R2 is optional.
+- Redis: select an external provider (for example an HTTP adapter) or another verified integration. Do not assume a native Cloudflare Redis binding exists. Credentials belong only in appropriate components. Check provider ACLs and latency.
+- Select compatibility settings and tool versions during implementation, without guessing. Check current RPC, queue, DO and CPU limits; benchmark minimal and full profiles. Never deploy to production as part of ordinary tests.
 
-Źródła i ograniczenia: [docs/05-references.md](../../../docs/05-references.md).
+Sources and limitations: [docs/05-references.md](../../../docs/05-references.md).

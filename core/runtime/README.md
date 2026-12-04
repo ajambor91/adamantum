@@ -1,21 +1,21 @@
 # Runtime Core
 
-## Implementacja etapów 0–1
+## Stages 0–1 implementation
 
-[`AbstractComponent`](index.ts) przyjmuje wymagany schemat typowanego Env oraz immutable konfigurację komponentu. Env jest walidowany i płytko zamrożony. Composition root jest jawny w [przykładzie](../../examples/minimal/src/index.ts). Endpoint jest zamknięciem dispatchera, bez eksportowania metod serwisu; fabrykę `endpoint(callerIdentity)` wywołuje wyłącznie zaufana konfiguracja runtime. Kontekst requestu powstaje osobno dla każdego wywołania. Kontener IoC, lifecycle hooki, połączenia i kolejka opisane niżej nie są jeszcze zaimplementowane.
+[`AbstractComponent`](AbstractComponent.ts) accepts a required typed Env schema and immutable component configuration. Env is validated and shallowly frozen. The composition root is explicit in the [example](../../examples/minimal/src/index.ts). An endpoint is a dispatcher closure, without exporting service methods; only trusted runtime configuration invokes the `endpoint(callerIdentity)` factory. Request context is created separately for every invocation. Request-scoped DependencyRegistry/providers/cleanup and local CommunicationManager are implemented in separate modules. The full IoC container, lifecycle hooks, client sessions/DO and queue below remain planned.
 
-AbstractComponent: immutable config, identity, logger i jawne zależności. Composition root buduje komponent i adaptery; DependencyContainer odróżnia factory (nowa instancja), singleton per runtime (bez stanu użytkownika) i request scope. Nie cache'uj mutable Entity jako singletona. Runtime kontroluje lifecycle i wstrzykuje context per invocation, nawet przy współbieżności.
+Future runtime design: immutable config, identity, logger and explicit dependencies. The composition root builds the component and adapters; DependencyContainer distinguishes factory (new instance), singleton per runtime (without user state) and request scope. Do not cache a mutable Entity as a singleton. Runtime controls lifecycle and injects context per invocation, including concurrent invocations.
 
-Adapter WorkerEntrypoint / DurableObject jest osobną klasą platformową, komponuje AbstractService/Router/Gateway itd. TypeScript ma pojedyncze dziedziczenie. Eksport RPC ograniczony do zaufanych adapterów, a nie wszystkich publicznych metod aplikacji. InMemory runtime do testów.
+A WorkerEntrypoint / DurableObject adapter is a separate platform class composing AbstractService/Router/Gateway, etc. TypeScript has single inheritance. RPC exposure is restricted to trusted adapters, not all public application methods. InMemory runtime is used for tests.
 
 ## Connection Manager
 
-Na Cloudflare DO utrzymuje WebSocket przez Hibernation API. Przypisuje sessionId, connectionId, connectionEpoch, nodeId. Rejestr wskazuje aktualnego właściciela połączenia; stary disconnect nie może usunąć nowego wpisu (compare epoch). Attachments to metadane o ograniczonej wielkości, nie prywatne klucze ani trwały magazyn. Po hibernacji odtwórz stan z attachments/storage; reauth i expiry nadal obowiązują. Egress wywołuje deliver na konkretnym DO, sam nie posiada socketu.
+On Cloudflare, a DO holds the WebSocket through the Hibernation API. It assigns sessionId, connectionId, connectionEpoch, nodeId. The registry identifies the current connection owner; an old disconnect must not remove a new entry (compare epoch). Attachments are bounded metadata, not private keys or durable storage. After hibernation, reconstruct state from attachments/storage; reauth and expiry still apply. Egress invokes deliver on a specific DO and does not own the socket itself.
 
 ## Queue / Dispatcher
 
-Queue adapter uruchamia consumer z odpowiednim runtime context. Validate → check policy and credential freshness → deduplicate → execute → persist result/outbox → ACK. Retry tylko dla błędów przejściowych, DLQ dla trwale nieobsługiwalnych; status joba dostępny uprawnionemu klientowi. Nie używaj trwałych timerów/pętli w zwykłym Workerze; scheduler/alarms tylko tam, gdzie uzasadnione. Ogranicz rozmiar, concurrency i fan-out.
+A queue adapter starts a consumer with the appropriate runtime context. Validate → check policy and credential freshness → deduplicate → execute → persist result/outbox → ACK. Retry transient errors only; use a DLQ for permanently unprocessable jobs, with status available to authorized clients. Do not use persistent timers/loops in an ordinary Worker; use schedulers/alarms only when justified. Bound size, concurrency and fan-out.
 
-## Rejestry
+## Registries
 
-Session Registry, Service Registry, Endpoint Registry mają osobne kontrakty. Mogą korzystać z DO storage lub Redis Gateway zgodnie z konfiguracją. Discovery nie tworzy bindingów ani nie nadaje uprawnień. Każdy rejestr ma zakres i wersję konfiguracji. Moduły runtime opcjonalne według profilu.
+Session Registry, Service Registry and Endpoint Registry have separate contracts. They may use DO storage or Redis Gateway according to configuration. Discovery does not create bindings or grant permissions. Each registry has a scope and configuration version. Runtime modules are optional according to the profile.

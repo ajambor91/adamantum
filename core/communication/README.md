@@ -1,0 +1,11 @@
+# Component communication
+
+CommunicationManager is a local trusted runtime object, without a mandatory central server. It composes the policy registry, MessageFactory and MessageDispatcher. A handler receives an OperationClient through an operation dependency; it does not receive the manager or the ability to select arbitrary transports/bindings.
+
+OperationContract binds destination/operation/version to actual input and output Schemas. The result type comes from the contract, not an arbitrary client-provided generic. `deps.customer.request(input)` creates a new messageId, preserves traceId, narrows the deadline and increases the global hopCount. The manager enforces outbound and allowedCallers; the independent receiver checks inbound, schema and dependency scope again.
+
+The composition root creates a client through `manager.client(contract, context)` inside FactoryDependencyProvider. The token strategy exposes a restricted facade, checks `access.assertAllowed(contract.operation)` and denies access after scope closure. A handler declares only the aliases it needs. The complete executable A/B composition is in [communication-fixture](../../tests/communication-fixture.mjs); the same classes are tested over InMemory, real HTTP and WebSocket. The minimal example still works without a client for another component.
+
+`component.dependencies` describes construction resources/the DAG; `component.outbound` describes allowed communication bindings. Omitting outbound preserves the earlier dependencies list. The network may contain cycles, but synchronous mutual waiting can exhaust deadlines/pending capacity; a global hop budget does not replace asynchronous flow design. We do not automatically create N² sockets.
+
+Public v1 supports request/reply. ERROR represents a remote operation failure, not a domain result; diagnostics do not reach the client. No automatic retry, durable delivery, auth or signatures. Receiver identity comes from the assigned endpoint; the demo's loopback restriction is not production authentication. Protocol and transport details: [v1](../../specification/protocol/v1/README.md), [HTTP](../../adapters/node-rpc/README.md), [WS](../../adapters/node-websocket/README.md).

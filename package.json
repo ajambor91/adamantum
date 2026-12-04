@@ -1,21 +1,37 @@
 {
   "name": "adamantum-framework",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
-  "workspaces": ["core", "adapters/*", "sdk/*", "examples/minimal"],
-  "engines": { "node": ">=22.13.0" },
+  "workspaces": [
+    "core",
+    "adapters/*",
+    "sdk/*",
+    "examples/minimal"
+  ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "scripts": {
     "build": "tsc --build --pretty false",
     "typecheck": "tsc --project tsconfig.check.json --pretty false",
     "lint": "eslint . --max-warnings 0",
-    "test": "npm run build && node --test --experimental-test-isolation=none tests/*.test.mjs",
+    "test": "npm run build && node scripts/run-tests.mjs all",
+    "test:unit": "npm run build && node scripts/run-tests.mjs unit",
+    "test:integration": "npm run build && node scripts/run-tests.mjs integration",
+    "test:e2e": "npm run build && node scripts/run-tests.mjs e2e",
+    "check:core": "node scripts/core-independence.mjs",
     "example": "npm run build && npm run start --workspace @adamantum/example-minimal",
-    "check": "npm run lint && npm run typecheck && npm test"
+    "check": "npm run check:barrels && npm run lint && npm run typecheck && npm run check:core && npm test && npm run example && npm run example:network",
+    "check:barrels": "node scripts/check-barrels.mjs",
+    "benchmark": "npm run build && node benchmarks/baseline.mjs",
+    "example:network": "npm run build && node examples/network-definition.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@types/node": "22.19.19",
+    "@types/ws": "8.18.2",
+    "ajv": "8.20.0",
     "eslint": "10.16.0",
     "typescript": "5.9.3",
     "typescript-eslint": "8.66.0"

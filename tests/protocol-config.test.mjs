@@ -96,12 +96,13 @@ test('configuration rejects missing policy declarations, unknown fields and dupl
   for (const change of [
     (value) => { delete value.operations[0].access; },
     (value) => { value.operations[0].auth = false; },
+    (value) => { value.operations[0].dataAccess = 'gateway'; },
     (value) => { value.operations.push({ ...value.operations[0] }); },
     (value) => { value.components.push({ ...value.components[0] }); },
     (value) => { value.operations[0].binding = 'undeclared'; },
     (value) => { value.operations[0].allowedCallers = ['undeclared']; },
     (value) => { value.components[1].dependencies = []; },
-    (value) => { value.operations[0].database = 'undeclared-db'; },
+    (value) => { value.operations[0].dependencies.database.binding = 'undeclared-db'; },
   ]) {
     const input = manifest();
     change(input);
@@ -114,7 +115,7 @@ test('all policies requiring unimplemented modules fail closed at startup', () =
     access: ['authenticated', 'authorized', 'system'],
     signing: ['authorization-jwt'],
     delivery: ['queued'],
-    dataAccess: ['gateway'],
+
     persistence: ['metadata', 'reliable'],
     response: ['egress'],
   })) {

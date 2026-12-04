@@ -1,0 +1,11 @@
+# Static network metadata
+
+This module implements the first Network Definition increment. It validates separate logical/deployment plain-object manifests, snapshots them immutably, checks references and construction cycles, discovers declared replicas and projects minimal per-instance data. It requires no server, runtime adapter, Auth or external service. Discovery is a local strategy, not an authority granting admission or permissions.
+
+Use the exported NetworkDefinition, NetworkRegistry, NetworkTopology, NetworkConfigProvider, AbstractComponentDiscovery and StaticComponentDiscovery classes. Contracts are in contracts/, domain runtime constants in constants/, focused internal validators in validators/. Public indexes only re-export; Core remains platform independent.
+
+Run `npm run example:network` for the working metadata example, and see [the profile and input shape](../../specification/network/README.md). Input is a bounded plain object; text JSON is rejected rather than silently accepting duplicate keys. Profiles are explicitly local-public-v1 and process placement only. Memory/HTTP/WebSocket values describe existing local adapters; endpointRef is an opaque reference for a trusted composition root, not a URL, secret or live binding. Every declared outgoing route selects a target instance explicitly. No implicit retries or balancing.
+
+Projection is an immutable ComponentNetworkConfig DTO containing the selected component's own declarations, permitted logical edges, selected route/binding data and minimal relevant peer identities. It omits unrelated components and peers' resources/operation declarations. Handlers should receive neither this provider nor a global registry. A configuration snapshot is not a request scope or a sandbox.
+
+This metadata does not execute operations, construct scoped dependencies, open connections, verify identity, authorize calls or replace ConfigProvider. Runtime consumption of projected inbound/outbound policy remains the separate N2 increment. Existing controlled dispatch, public v1, minimal application and HTTP/WS flows are preserved and tested. Protected policies still fail closed; Security and production multi-host profiles remain later gates.

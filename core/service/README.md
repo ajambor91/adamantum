@@ -1,10 +1,10 @@
 # Service Core
 
-## Implementacja etapów 0–1
+## API 0.2 implementation
 
-[`AbstractService`](index.ts) dziedziczy po `AbstractComponent`; chronione `defineOperation` rejestruje wersjonowane handlery i schematy wejścia/wyjścia. [`ServiceDispatcher`](../messaging/index.ts) przechwytuje rejestr przy starcie i niezależnie od routera egzekwuje manifest, tożsamość callera, deadline i schematy. Operacja otrzymuje osobny immutable `RequestContext` oraz adapter bazy tylko przy `dataAccess: direct`. Podklasa nie może zastąpić dispatchera własną publiczną metodą. Dekoratory, repozytorium abstrakcyjne, auth i trwała idempotencja pozostają planem.
+[`AbstractService`](AbstractService.ts) extends `AbstractComponent`; protected `defineOperation` registers versioned handlers and input/output schemas. [`ServiceDispatcher`](../messaging/index.ts) snapshots the registry at startup and enforces the manifest, caller identity, deadline and schemas independently of the router. Each operation receives a separate immutable metadata `RequestContext` and a third `deps` argument containing only declared scoped dependencies. Tokens, the manifest and trusted registry are checked at startup; local/factory providers perform cleanup after every invocation. The dispatcher has no special DB path. A subclass cannot replace the dispatcher with its own public method. Decorators, an abstract repository, auth and durable idempotency remain planned.
 
-`AbstractService` dostarcza lifecycle, kontekst per request, walidację, policy enforcement, dispatch operacji, wstrzykiwane klienty infrastruktury, odpowiedź i błędy. `AbstractRepository` opcjonalnie dostarcza abstrakcję domenowego persistence, ale nie jest obowiązkową warstwą. Programista rozszerza klasę i definiuje własne handlery, nie transport. Dekoratory `@Operation`, `@Public`, `@Authorize`, `@Queued`, `@InjectGateway`, `@Idempotent` są roboczym API; można najpierw użyć jawnego manifestu, żeby uniknąć uzależnienia od konkretnego modelu dekoratorów TS.
+`AbstractService` holds the handler registry; the controlled dispatcher composes validation, per-request context, policy enforcement, scoped dependencies, responses and errors. An optional `AbstractRepository` provides domain persistence abstraction, but is not a mandatory layer. Developers extend the class and define their handlers, not transport. Decorators `@Operation`, `@Public`, `@Authorize`, `@Queued`, `@InjectGateway`, `@Idempotent` are a provisional API; an explicit manifest can be used first to avoid dependence on a particular TS decorator model.
 
 ```text
 Runtime entrypoint
@@ -21,4 +21,6 @@ Runtime entrypoint
   sanitize errors / trace / cleanup
 ```
 
-Handlery nie mają dostępu do klucza Security ani globalnego mutable context. Nie mogą dowolnie zmieniać trusted replyTo. Framework ogranicza eksport RPC do kontrolowanego entrypointu. Repozytorium może korzystać z lokalnego DatabaseAdapter lub proxy do D1Gateway; w pełnym profilu nie otrzymuje raw DB bindingu. W profilu direct otrzymuje adapter lokalny z ograniczonymi uprawnieniami. Serwis może komunikować się z innym serwisem bezpośrednio tylko przez zadeklarowaną zależność, ewentualnie przez Router.
+Handlers have no access to the Security key or a global mutable context. They cannot arbitrarily change trusted replyTo. The framework restricts RPC exposure to a controlled entrypoint. A repository may use a local DatabaseAdapter or a D1Gateway proxy; in the full profile it does not receive a raw DB binding. In the direct profile it receives a restricted local adapter. A service may communicate with another service through a declared [OperationClient](../communication/README.md), directly or through an approved route.
+
+API 0.2 update: infrastructure is supplied through named operation dependencies as the handler's third argument; context.database and dataAccess/database are removed. [Migration and scope](../dependencies/README.md). Envelope v1 is preserved.
