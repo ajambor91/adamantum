@@ -1,40 +1,42 @@
 # Configuration Core
 
-## Implementacja etapów 0–1
+## API 0.2 implementation
 
-[`ConfigProvider`](index.ts) przyjmuje manifest obiektowy, waliduje go przy tworzeniu i udostępnia zamrożony snapshot. Wersja, komponenty i pełne polityki operacji są wymagane. Moduły domyślnie wyłączone; ich włączenie oraz polityki późniejszych etapów są obecnie błędem konfiguracji. Walidowane są również duplikaty, cykle komponentów i deklaracje zależności bazy. Działający format pokazuje [`minimalManifest`](../../examples/minimal/src/index.ts). Poniższe warstwy merge i profil full są projektem dalszych etapów.
+[`ConfigProvider`](ConfigProvider.ts) accepts an object manifest, validates it during construction and exposes a frozen snapshot. Version, components and complete operation policies are required. Modules default to disabled; enabling them and requesting later-stage policies currently cause configuration errors. Validation also covers duplicates, component cycles and named operation dependencies. A component's dependencies field defines construction resources (DAG); optional outbound defines allowed connections and may contain cycles bounded by the global hop/deadline. [`minimalManifest`](../../examples/minimal/src/index.ts) shows the working format. The merge layers and full profile below are designs for later stages.
 
-## Env i konfiguracja
+## Env and configuration
 
-Każdy Router, Balancer, Service, Auth, Security, Gateway i adapter runtime otrzymuje własny typ Env. Env zawiera rzeczywiste bindingi oraz odwołania do sekretów. Config zawiera wyłącznie walidowalne ustawienia, polityki i identyfikatory adapterów; nie serializuje bindingów ani sekretów.
+Every Router, Balancer, Service, Auth, Security, Gateway and runtime adapter receives its own Env type. Env contains actual bindings and secret references. Config contains only validatable settings, policies and adapter identifiers; it does not serialize bindings or secrets.
 
-| Warstwa | Przykład |
+| Layer | Example |
 |---|---|
-| Framework defaults | limity wiadomości, timeout, domyślne deny |
-| Application manifest | rejestr usług i operacji, profile, uprawnienia |
-| Component config | identity, dozwolone zależności, transport, namespace |
-| Environment override | dev/staging/prod, endpointy, rozmiary shardów |
+| Framework defaults | message limits, timeout, deny by default |
+| Application manifest | service and operation registry, profiles, permissions |
+| Component config | identity, allowed dependencies, transport, namespace |
+| Environment override | dev/staging/prod, endpoints, shard sizes |
 | Env bindings/secrets | D1, SERVICE, queue, signing key, Redis credentials |
 | Request context | user, trace, correlation, deadline; per request |
 
-Merge: defaults → manifest → component → zaufane environment overrides; sprawdzenie ograniczeń deploymentu na końcu. Nie dopuszczaj override z klienta. Config jest immutable, wersjonowany, walidowany przy starcie (lub pierwszym wywołaniu w serverless). Wygeneruj manifest routingu i kontrakty bindingów z jednego źródła, sprawdź zgodność w CI. Nie pozwól na rozbieżność polityk Routera i Service.
+Merge: defaults → manifest → component → trusted environment overrides; check deployment constraints last. Do not accept client overrides. Config is immutable, versioned and validated at startup (or first invocation in serverless). Generate the routing manifest and binding contracts from one source and check consistency in CI. Do not allow Router and Service policies to diverge.
 
 ## Singleton?
 
-Rekomendacja: `ConfigProvider` wstrzykiwany przez runtime. Można memoizować znormalizowany immutable config per runtime/isolate i wersja konfiguracji; nie jest to globalny singleton klastra. Nie cache'uj request context, sesji ani instancji obiektu trzymającego bindingi poprzedniego Env. Zmiana wersji i testy muszą pozwalać na ponowne utworzenie konfiguracji. Nie wymagaj .env w produkcji; platforma dostarcza Env.
+Recommendation: inject `ConfigProvider` through the runtime. Normalized immutable config may be memoized per runtime/isolate and configuration version; it is not a global cluster singleton. Do not cache request context, sessions or an object instance holding bindings from a previous Env. Version changes and tests must allow configuration to be recreated. Do not require .env in production; the platform supplies Env.
 
-## Moduły i polityki operacji
+## Modules and operation policies
 
-Moduł dostępny ≠ moduł wymagany dla operacji. Manifest określa, które moduły istnieją. Operacja określa trasę, authorization (`public`, `authenticated`, `authorized`, `system`), signing, delivery, data access (`none`, `direct`, `gateway`), persistence i odpowiedź (`inline`, `egress`). Domyślnie brak deklaracji dostępu = deny. `public` musi być jawne; nie wymaga JWT użytkownika, ale nie oznacza anonimowego dostępu do wewnętrznych gatewayów.
+Available module ≠ module required by an operation. The manifest declares which modules exist. An operation defines routing, authorization (`public`, `authenticated`, `authorized`, `system`), signing, delivery, named dependencies (contract/provider/binding/allowedOperations/capabilities), persistence and response (`inline`, `egress`). Missing access declaration means deny by default. `public` must be explicit; it does not require a user JWT but does not imply anonymous access to internal gateways.
 
-Routing opiera się o `destination + operation + version` z wiadomości; konfiguracja operacji decyduje o jej ścieżce. Klient nie może przesłać `auth=false`, `database=direct`, `gateway=disabled`, `signing=off` i wymusić ich użycia. Zaufany dispatcher może wybierać w ramach dozwolonej polityki, np. queue dla ciężkich zadań.
+Routing uses `destination + operation + version` from the message; operation configuration selects its path. A client cannot submit `auth=false`, `database=direct`, `gateway=disabled`, `signing=off` and force their use. A trusted dispatcher may choose within allowed policy, for example a queue for heavy tasks.
 
-Walidacja zależności:
+Dependency validation:
 
-- Authenticated/authorized wymaga skonfigurowanego weryfikatora i odpowiedniego mechanizmu auth; jeśli wymagany podpis, dostępny issuer i verifier. Nie wyłączaj wymagań chronionej operacji w razie awarii.
-- `gateway` wymaga bindingu i polityki dostępu; `direct` wymaga lokalnego adaptera i uprawnień deploymentu.
-- `queued` wymaga kolejki i polityki retry/idempotencji; `egress` wymaga routingu odpowiedzi; reliable resume wymaga trwałego MessageStore.
-- Balancer opcjonalny; bez niego użyj jednego bindingu lub deterministycznego DO. Bez MessageStore dozwolony best-effort, nie gwarancja ponownego dostarczenia.
-- Wyłączenie modułu w produkcji musi przejść walidację zależności. Niedostępny moduł wymagany = błąd, nie fallback do trybu mniej bezpiecznego.
+- Authenticated/authorized requires a configured verifier and appropriate auth mechanism; if a signature is required, an issuer and verifier must be available. Do not disable protected operation requirements during an outage.
+- Every named dependency requires a matching token, provider, declared binding, capabilities and allowed operations. Local/factory are implemented; a remote Gateway remains planned.
+- `queued` requires a queue and retry/idempotency policy; `egress` requires response routing; reliable resume requires a durable MessageStore.
+- Balancer is optional; without it, use a single binding or deterministic DO. Without MessageStore, best-effort is allowed, but redelivery is not guaranteed.
+- Disabling a module in production must pass dependency validation. A missing required module is an error, not a fallback to a less secure mode.
 
-Przykłady: [minimal](../../examples/minimal.yaml), [full](../../examples/full-mesh.yaml). Nazwy pól są projektem schematu, do ujednolicenia w etapie 1.
+Examples: [minimal](../../examples/minimal.yaml), [full](../../examples/full-mesh.yaml). YAML files describe a design/historical variant and are not loaded by the runtime; the working TypeScript manifest demonstrates API 0.2.
+
+API 0.2 update: infrastructure is supplied through named operation dependencies as the handler's third argument; context.database and dataAccess/database are removed. [Migration and scope](../dependencies/README.md). Envelope v1 is preserved.

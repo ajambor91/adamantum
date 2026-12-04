@@ -1,24 +1,24 @@
 # Persistence adapters
 
-## Implementacja etapów 0–1
+## Stages 0–1 implementation
 
-[`AbstractDatabaseAdapter`](index.ts) udostępnia `execute(operationId, parameters)` i jawne capabilities durable/atomicBatch. [`FakeDatabaseAdapter`](../../adapters/in-memory/src/index.ts) wykonuje wyłącznie zarejestrowane operacje; `databaseOperation` wiąże ich schematy i handler. Nie przyjmuje raw SQL i nie deklaruje trwałości ani transakcji. Ten sam serwis może otrzymać inną implementację abstrakcji. State/Object/MessageStore oraz mechanizmy spójności opisane poniżej nie są jeszcze dostępne.
+[`AbstractDatabaseAdapter`](AbstractDatabaseAdapter.ts) exposes `execute(operationId, parameters)` and explicit durable/atomicBatch capabilities. [`FakeDatabaseAdapter`](../../adapters/in-memory/src/FakeDatabaseAdapter.ts) executes registered operations only; `databaseOperation` binds their schemas and handler. It does not accept raw SQL or claim durability or transactions. The same service may receive a different implementation of the abstraction. State/Object/MessageStore and the consistency mechanisms below are not yet available.
 
-Każdy typ przechowywania za kontraktem. Nie utożsamiamy adaptera transportu (przesył) z adapterem zapisu (trwałość). Adapter może być lokalny lub zdalny proxy przez Gateway. Framework nie wymaga jednej bazy.
+Each storage type sits behind a contract. Transport adapters (transmission) are separate from storage adapters (durability). An adapter may be local or a remote proxy through a Gateway. The framework does not require a single database.
 
-| Kontrakt | Proponowane operacje | Adaptery |
+| Contract | Proposed operations | Adapters |
 |---|---|---|
 | AbstractMessageStore | append/put, find, transition, saveResult, acknowledge, listPending, expire | InMemory (test), D1/DO storage, remote gateway |
-| AbstractDatabaseAdapter | execute registered operation, query, batch, capabilities | InMemory fake, D1 direct, D1 RPC proxy, PostgreSQL później |
+| AbstractDatabaseAdapter | execute registered operation, query, batch, capabilities | InMemory fake, D1 direct, D1 RPC proxy, PostgreSQL later |
 | AbstractStateAdapter | get/set/delete, TTL, compare/set, atomic increment | Redis direct (Auth / RedisGateway), Redis RPC proxy, DO storage |
-| AbstractObjectStore | put/get/delete/reference | R2, proxy, lokalny test |
+| AbstractObjectStore | put/get/delete/reference | R2, proxy, local test |
 
-Wymagaj jawnych capabilities: durable, atomic batch, CAS, TTL, consistency. Jeśli polityka wymaga właściwości, których adapter nie wspiera, odrzuć konfigurację. KV eventual consistency nie zastępuje CAS ani blokad. InMemory nie może być deklarowany jako trwały provider.
+Require explicit capabilities: durable, atomic batch, CAS, TTL, consistency. Reject configuration when policy requires properties the adapter does not support. KV eventual consistency does not replace CAS or locks. InMemory cannot be declared a durable provider.
 
-## Zapis wiadomości
+## Message storage
 
-Polityka per operation: none, metadata, reliable (payload/result według minimalizacji i retencji). Domyślnie nie zapisuj surowych JWT i sekretów. Dla reliable przechowuj identyfikator, logical target, idempotency key, stan wykonania i doręczenia, deadline, potrzebne dane joba oraz wynik. Kontroluj dostęp do odczytu wyniku według sesji/użytkownika. Retencja i TTL zależą od danych, niezależne od czasu ważności JWT. Resume klienta odczytuje własne niedostarczone odpowiedzi po ponownym uwierzytelnieniu. Persistence jest opcjonalny, poza profilem wymagającym reliable/ACK.
+Per-operation policy: none, metadata, reliable (payload/result according to minimization and retention). Do not store raw JWTs or secrets by default. For reliable delivery, retain the identifier, logical target, idempotency key, execution and delivery status, deadline, necessary job data and result. Control result read access by session/user. Retention and TTL depend on the data, independently of JWT expiry. Client resume reads its own undelivered responses after reauthentication. Persistence is optional except for a profile requiring reliable/ACK.
 
-## Spójność
+## Consistency
 
-Zapis efektu i idempotency key powinien być atomowy w bazie biznesowej. Przy zapisie + publikacji zdarzenia rozważ transactional outbox w tej samej bazie; publisher może wysłać duplikat, konsument deduplikuje. Nie deklaruj atomowości między DB i MessageStore, gdy to osobne systemy. Redis lock nie daje exactly-once. Przy awarii po zapisie, ale przed ACK, odtwórz wynik z trwałego rekordu. Obsługuj niezgodność cache po awarii przez invalidację/retry, nie traktuj cache jako jedynego źródła danych biznesowych.
+Persisting the effect and idempotency key should be atomic in the business database. For write + event publication, consider a transactional outbox in the same database; a publisher may send duplicates and the consumer deduplicates. Do not claim atomicity between DB and MessageStore when they are separate systems. A Redis lock does not provide exactly-once. After a failure between write and ACK, reconstruct the result from a durable record. Handle inconsistent cache after a failure through invalidation/retry; do not treat cache as the only source of business data.
