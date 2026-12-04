@@ -30,3 +30,20 @@ Raw-domain has no validation, routing or equivalent guarantees; validated-copy-d
 ## Limitations
 
 Shared host, small samples, JIT/GC and series order effects; p99 from 100 calls is unstable. Promise concurrency in one process does not imply CPU parallelism. No HTTP/WS network latency, real database, Security or production traffic measurements. We draw no conclusions about regressions, target throughput or cost savings. The benchmark has no CI threshold and does not justify weakening validation.
+
+
+## Static network metadata increment
+
+A separate [JSON](results/run-20261204T102719108Z-c41c7e9e7c75.json) / [CSV](results/run-20261204T102719108Z-c41c7e9e7c75.csv) run preserves 150 measured series after the static network addition. Node24.21.0, hardware, OS, cases, payload/concurrency, warmup/repeat/sample and allocation sampling settings match the historical baseline. Source fingerprint/dirty parent/timestamp/background load are recorded in the artifact. Historical files and the integration review run are unchanged. Metadata validation/projection itself is not a measured case; no new network/security performance claim follows.
+
+Median p50 across three repeats, 1024-byte text, concurrency 1 (ms):
+
+| Case | Historical | Static metadata increment |
+|---|---:|---:|
+| json-validate-copy | 0.0063 | 0.0058 |
+| codec-encode | 0.0512 | 0.0462 |
+| in-memory-1-hops | 0.1835 | 0.1674 |
+| in-memory-5-hops | 0.8652 | 0.7794 |
+| in-memory-10-hops | 1.7042 | 1.5641 |
+
+Shared-host JIT/GC/load differences prevent a significant improvement/regression conclusion. Existing validation remained enabled; RSS/heap deltas and sampled allocations retain the limitations above.

@@ -24,3 +24,10 @@ void client.request({id:'one'}).then(result => {
   const invalid: number = result.name;
   void invalid;
 });
+
+import type { ComponentNetworkConfig } from '../../core/network/contracts/ComponentNetworkConfig.js';
+declare const localNetwork: ComponentNetworkConfig;
+// @ts-expect-error a local projection is immutable
+localNetwork.component.id = 'changed';
+// @ts-expect-error peer metadata never exposes another component's private resources
+void localNetwork.peers[0]!.resources;

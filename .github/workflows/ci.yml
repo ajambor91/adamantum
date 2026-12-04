@@ -51,3 +51,5 @@ jobs:
         run: npm run test:e2e
       - name: Run minimal example
         run: npm run example
+      - name: Run static network metadata example
+        run: npm run example:network

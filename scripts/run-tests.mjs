@@ -8,6 +8,7 @@ const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const testGroups = Object.freeze({
   unit: Object.freeze([
     'adapters.test.mjs',
+    'network.test.mjs',
     'conformance.test.mjs',
     'barrels.test.mjs',
     'core-independence.test.mjs',

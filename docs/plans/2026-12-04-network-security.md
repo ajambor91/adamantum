@@ -1,6 +1,6 @@
 # Network and Security implementation plan
 
-Date: 2026-12-04. Status: first design increment after the integrated Core review. The owner's latest instruction supersedes the older Cloudflare-before-Security sequence. Documents are English; main/release merges, deployment, publication and releases remain separately controlled. No work in Agents System or other repositories.
+Date: 2026-12-04. Status: design published as PR #11 after integrated Core review #10; N1 static metadata and the pure local projection boundary are now implemented on a separate branch. Runtime projection consumption remains N2. The owner's latest instruction supersedes the older Cloudflare-before-Security sequence. Documents are English; main/release merges, deployment, publication and releases remain separately controlled. No work in Agents System or other repositories.
 
 ## Scope and gates
 

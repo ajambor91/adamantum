@@ -1,6 +1,6 @@
 # Network Definition — design draft
 
-Status: proposed contracts, 2026-12-04. **No NetworkDefinition parser, topology compiler, projection or discovery runtime is implemented by this document.** Existing ConfigProvider, OperationRegistry, scoped dependencies and transports remain operational. See ADR-013 in [the decision log](../../docs/04-decisions.md) and the [implementation plan](../../docs/plans/2026-12-04-network-security.md).
+Status: static metadata foundation implemented in core/network, 2026-12-04. NetworkDefinition validates bounded plain-object logical/deployment manifests, static discovery returns immutable admitted declarations, and NetworkConfigProvider projects minimal per-instance metadata. This does not open transports, instantiate providers or authenticate discovered instances. Existing ConfigProvider/dispatch behavior is unchanged; runtime consumption of projected inbound/outbound policy remains N2. Text JSON input is rejected until duplicate-aware parsing is implemented. See ADR-013 in [the decision log](../../docs/04-decisions.md) and the [implementation plan](../../docs/plans/2026-12-04-network-security.md).
 
 ## Three architectural levels
 
@@ -85,3 +85,14 @@ Checkout's view contains its own operations/resources, the catalog.read outbound
 ## Acceptance gate for implementation
 
 N1 must test copied/frozen snapshots; duplicate/unknown references; construction cycles versus allowed communication cycles; multiple physical instances for one logical address; missing/unsupported capability/profile; absent/ambiguous target and unknown instance lookups. N2 adds minimal-view non-disclosure, zero-inbound components, preservation of existing API and schemas, receiver rechecks and the same handlers over different placements. Static metadata alone does not demonstrate working network routing or production security.
+
+
+## Implemented static metadata API
+
+Run `npm run example:network` for the [executable metadata example](../../examples/network-definition.mjs). Construct `new NetworkDefinition(logical, physical)` for validated immutable snapshots; use NetworkRegistry for checked lookups, NetworkTopology for construction order/outgoing edges, StaticComponentDiscovery for instance snapshots, or `new NetworkConfigProvider(logical, physical).project(instanceId)` for a minimal view. These are local objects, without network infrastructure.
+
+The logical object requires id, configuration version, trustDomains, components and connections. Each component explicitly supplies id/address/role/trustDomain/dependencies/resources/operations; each connection identifies source, target, operation/version and local-public-v1 profile. Deployment input explicitly supplies deployments (process platform), instances, transport binding descriptors and per-source-instance connection routes. Memory/HTTP/WebSocket are descriptors for existing local adapters; endpointRef is an opaque trusted-root lookup ID, never a URL or live binding. Every outgoing edge of a declared instance requires one explicit route. No automatic replica selection/retry occurs; uniqueInstance rejects zero/multiple candidates.
+
+Configuration version identifies a snapshot revision; it does not select a wire protocol. Roles and declared trust domains do not establish verified identity. An address is validated syntactically; this metadata does not make an otherwise unsupported dispatcher/address kind executable. Declaration of an operation is not its business schema or authorization policy. Registry/discovery do not enroll peers or publish routes.
+
+Projection retains the selected component's own declarations and direct inbound/outbound references, includes only relevant peer identity metadata and selected target/binding descriptors, and omits peers' private resources/operations and unrelated topology. It is not accepted as a legacy FrameworkConfig: callers must not feed it into ConfigProvider or infer policy/provider setup. N2 will implement that compatibility boundary with independent receiver enforcement. tests/network.test.mjs covers these boundaries plus invalid references/duplicates/cycles/capabilities/unknown fields/collection limits and snapshot isolation; compile-time tests enforce readonly/private peer shape.

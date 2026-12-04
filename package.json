@@ -22,9 +22,10 @@
     "test:e2e": "npm run build && node scripts/run-tests.mjs e2e",
     "check:core": "node scripts/core-independence.mjs",
     "example": "npm run build && npm run start --workspace @adamantum/example-minimal",
-    "check": "npm run check:barrels && npm run lint && npm run typecheck && npm run check:core && npm test && npm run example",
+    "check": "npm run check:barrels && npm run lint && npm run typecheck && npm run check:core && npm test && npm run example && npm run example:network",
     "check:barrels": "node scripts/check-barrels.mjs",
-    "benchmark": "npm run build && node benchmarks/baseline.mjs"
+    "benchmark": "npm run build && node benchmarks/baseline.mjs",
+    "example:network": "npm run build && node examples/network-definition.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

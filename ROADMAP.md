@@ -1,6 +1,6 @@
 # Roadmap
 
-Current owner priority (2026-12-04): [integration review](docs/reviews/2026-12-04-core-integration.md) and [Network/Security plan](docs/plans/2026-12-04-network-security.md). R0 consolidates the accepted Core history excluding Cloudflare; D0 defines three architecture levels and security gates. Next: N1 static definition/discovery → N2 local projection → S1 strict secured JSON → S2 integrity/vectors → S3 authorization/replay → S4 authenticated peer profile. Generic infrastructure and the A/B/C multi-topology demo follow these gates. These are planned capabilities, not implemented runtime APIs.
+Current owner priority (2026-12-04): [integration review](docs/reviews/2026-12-04-core-integration.md) and [Network/Security plan](docs/plans/2026-12-04-network-security.md). R0 consolidates the accepted Core history excluding Cloudflare; D0 defines three architecture levels and security gates. N1 static definition/discovery and pure local metadata projection are implemented and tested; next: N2 runtime projection integration → S1 strict secured JSON → S2 integrity/vectors → S3 authorization/replay → S4 authenticated peer profile. Generic infrastructure and the A/B/C multi-topology demo follow these gates. These are planned capabilities, not implemented runtime APIs.
 
 Status as of 2026-12-04: stages 0–1 work locally. Governance/source refactor integration, task 08 and three task 09 increments are prepared for review, without merging into main/release.
 

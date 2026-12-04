@@ -31,10 +31,14 @@ FrameworkError and its subclasses hold internal diagnostics. Error codes select 
 
 `npm run check:barrels` analyzes Core/adapters/examples/sdk source AST: indexes contain re-exports only, at most one class per module, filename matches class name, FrameworkError codes come from constants. Tests cover rejections and leaf helpers. The export fixture checks the intended public API and absence of privileged exports; update it deliberately when adding API.
 
-ESLint rejects platform imports in Core; `npm run check:core` independently checks the import graph (including type-only imports), cycles, escapes into adapters, dynamic loading, ambient globals and package/tsconfig dependencies. Current result: 94 modules, 375 edges. `run-tests.mjs` requires complete, disjoint test group assignment. Governance from PR #1 and AST checks from PR #3 were preserved together in PR #4.
+ESLint rejects platform imports in Core; `npm run check:core` independently checks the import graph (including type-only imports), cycles, escapes into adapters, dynamic loading, ambient globals and package/tsconfig dependencies. Current result after the static network increment: 124 modules, 468 edges. `run-tests.mjs` requires complete, disjoint test group assignment. Governance from PR #1 and AST checks from PR #3 were preserved together in PR #4.
 
 These checks neither prove semantic contract correctness nor sandbox hostile code running in the same process. Review checks justified abstractions, responsibilities, encapsulation and permission scope.
 
 ## Next architecture increments (design only)
 
 [Network](../specification/network/README.md) and [Security](../specification/security/README.md) specify future responsibilities; no empty source directories or placeholder exports were added. Network metadata belongs to a focused Core network module when N1 implements validation/immutable topology/static discovery. Local inbound config and outbound routes remain separate in projection. Physical endpoints/keys/platform SDKs stay in trusted deployment adapters. Security parser/codec contracts and policy are distinct from reviewed JOSE/JCS implementations. Use named contracts/classes and domain constants as behavior is introduced; do not create the entire proposed hierarchy upfront. ADR-013/014 and the staged plan supersede earlier platform sequencing.
+
+## Static network metadata implementation
+
+core/network has named contracts and domain constants, separate component/logical/deployment validators, cross-reference TopologyValidator, immutable NetworkDefinition, local NetworkRegistry/Topology and scoped-data NetworkConfigProvider projection. discovery contains AbstractComponentDiscovery and its working StaticComponentDiscovery strategy. Validators remain internal exports. Each significant class/contract has its own file; leaf array/choice/uniqueness helpers remain functions. This is metadata functionality; it adds no privileged handler API, platform import, automatic socket/discovery admission or authentication.

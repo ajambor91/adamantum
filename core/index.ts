@@ -1,3 +1,4 @@
+export * from './network/index.js';
 export * from './communication/index.js';
 export * from './config/index.js';
 export * from './dependencies/index.js';

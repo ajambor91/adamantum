@@ -6,6 +6,8 @@ The project follows Semantic Versioning and uses `vX.Y.Z` tags. There are no app
 
 ### Added
 
+- Static NetworkDefinition/Topology/Registry, bounded manifest validators, immutable StaticComponentDiscovery and minimal per-instance metadata projection. Explicit routes select replicas; no secret/live binding or execution/authentication is inferred from topology. Existing API/wire preserved.
+
 - Network/Security architecture design and ADR-013/014: three architecture levels, minimal local projections, static discovery and a separate secured-profile implementation plan. These are design artifacts; Cloudflare remains paused.
 
 - Refactor 1a: named modules, barrel-only AST checks and public export comparison.
