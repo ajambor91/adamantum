@@ -1,0 +1,270 @@
+{
+  "now": 1800000000000,
+  "cases": [
+    {
+      "name": "unknown-security-field",
+      "value": {
+        "header": {
+          "version": 1,
+          "type": "REQUEST",
+          "messageId": "golden-1",
+          "createdAt": 1800000000000,
+          "expiresAt": 1800000060000
+        },
+        "routing": {
+          "source": "service://a",
+          "destination": "service://b",
+          "operation": "echo",
+          "operationVersion": 1
+        },
+        "payload": {
+          "schemaVersion": 1,
+          "contentType": "application/json",
+          "data": {
+            "text": "Zażółć 😀",
+            "decimal": "1000000000000000000000"
+          }
+        },
+        "transit": {
+          "traceId": "golden-2",
+          "attempt": 0,
+          "hopCount": 0
+        },
+        "security": {}
+      },
+      "schemaValid": false,
+      "errorCode": "VALIDATION_ERROR"
+    },
+    {
+      "name": "unknown-version",
+      "value": {
+        "header": {
+          "version": 2,
+          "type": "REQUEST",
+          "messageId": "golden-1",
+          "createdAt": 1800000000000,
+          "expiresAt": 1800000060000
+        },
+        "routing": {
+          "source": "service://a",
+          "destination": "service://b",
+          "operation": "echo",
+          "operationVersion": 1
+        },
+        "payload": {
+          "schemaVersion": 1,
+          "contentType": "application/json",
+          "data": {
+            "text": "Zażółć 😀",
+            "decimal": "1000000000000000000000"
+          }
+        },
+        "transit": {
+          "traceId": "golden-2",
+          "attempt": 0,
+          "hopCount": 0
+        }
+      },
+      "schemaValid": false,
+      "errorCode": "VALIDATION_ERROR"
+    },
+    {
+      "name": "request-correlation-field",
+      "value": {
+        "header": {
+          "version": 1,
+          "type": "REQUEST",
+          "messageId": "golden-1",
+          "createdAt": 1800000000000,
+          "expiresAt": 1800000060000,
+          "correlationId": "other"
+        },
+        "routing": {
+          "source": "service://a",
+          "destination": "service://b",
+          "operation": "echo",
+          "operationVersion": 1
+        },
+        "payload": {
+          "schemaVersion": 1,
+          "contentType": "application/json",
+          "data": {
+            "text": "Zażółć 😀",
+            "decimal": "1000000000000000000000"
+          }
+        },
+        "transit": {
+          "traceId": "golden-2",
+          "attempt": 0,
+          "hopCount": 0
+        }
+      },
+      "schemaValid": false,
+      "errorCode": "VALIDATION_ERROR"
+    },
+    {
+      "name": "unknown-kind",
+      "value": {
+        "header": {
+          "version": 1,
+          "type": "CONTROL",
+          "messageId": "golden-1",
+          "createdAt": 1800000000000,
+          "expiresAt": 1800000060000
+        },
+        "routing": {
+          "source": "service://a",
+          "destination": "service://b",
+          "operation": "echo",
+          "operationVersion": 1
+        },
+        "payload": {
+          "schemaVersion": 1,
+          "contentType": "application/json",
+          "data": {
+            "text": "Zażółć 😀",
+            "decimal": "1000000000000000000000"
+          }
+        },
+        "transit": {
+          "traceId": "golden-2",
+          "attempt": 0,
+          "hopCount": 0
+        }
+      },
+      "schemaValid": false,
+      "errorCode": "VALIDATION_ERROR"
+    },
+    {
+      "name": "unsafe-key",
+      "value": {
+        "header": {
+          "version": 1,
+          "type": "REQUEST",
+          "messageId": "golden-1",
+          "createdAt": 1800000000000,
+          "expiresAt": 1800000060000
+        },
+        "routing": {
+          "source": "service://a",
+          "destination": "service://b",
+          "operation": "echo",
+          "operationVersion": 1
+        },
+        "payload": {
+          "schemaVersion": 1,
+          "contentType": "application/json",
+          "data": {
+            "constructor": {}
+          }
+        },
+        "transit": {
+          "traceId": "golden-2",
+          "attempt": 0,
+          "hopCount": 0
+        }
+      },
+      "schemaValid": false,
+      "errorCode": "VALIDATION_ERROR"
+    },
+    {
+      "name": "expired",
+      "value": {
+        "header": {
+          "version": 1,
+          "type": "REQUEST",
+          "messageId": "golden-1",
+          "createdAt": 1799999999000,
+          "expiresAt": 1799999999999
+        },
+        "routing": {
+          "source": "service://a",
+          "destination": "service://b",
+          "operation": "echo",
+          "operationVersion": 1
+        },
+        "payload": {
+          "schemaVersion": 1,
+          "contentType": "application/json",
+          "data": {
+            "text": "Zażółć 😀",
+            "decimal": "1000000000000000000000"
+          }
+        },
+        "transit": {
+          "traceId": "golden-2",
+          "attempt": 0,
+          "hopCount": 0
+        }
+      },
+      "schemaValid": true,
+      "errorCode": "DEADLINE_EXCEEDED"
+    },
+    {
+      "name": "future-created-at",
+      "value": {
+        "header": {
+          "version": 1,
+          "type": "REQUEST",
+          "messageId": "golden-1",
+          "createdAt": 1800000000001,
+          "expiresAt": 1800000060000
+        },
+        "routing": {
+          "source": "service://a",
+          "destination": "service://b",
+          "operation": "echo",
+          "operationVersion": 1
+        },
+        "payload": {
+          "schemaVersion": 1,
+          "contentType": "application/json",
+          "data": {
+            "text": "Zażółć 😀",
+            "decimal": "1000000000000000000000"
+          }
+        },
+        "transit": {
+          "traceId": "golden-2",
+          "attempt": 0,
+          "hopCount": 0
+        }
+      },
+      "schemaValid": true,
+      "errorCode": "VALIDATION_ERROR"
+    },
+    {
+      "name": "hop-limit",
+      "value": {
+        "header": {
+          "version": 1,
+          "type": "REQUEST",
+          "messageId": "golden-1",
+          "createdAt": 1800000000000,
+          "expiresAt": 1800000060000
+        },
+        "routing": {
+          "source": "service://a",
+          "destination": "service://b",
+          "operation": "echo",
+          "operationVersion": 1
+        },
+        "payload": {
+          "schemaVersion": 1,
+          "contentType": "application/json",
+          "data": {
+            "text": "Zażółć 😀",
+            "decimal": "1000000000000000000000"
+          }
+        },
+        "transit": {
+          "traceId": "golden-2",
+          "attempt": 0,
+          "hopCount": 16
+        }
+      },
+      "schemaValid": true,
+      "errorCode": "HOP_LIMIT_EXCEEDED"
+    }
+  ]
+}

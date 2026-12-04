@@ -1,8 +1,20 @@
 {
   "files": [],
   "references": [
-    { "path": "./core" },
-    { "path": "./adapters/in-memory" },
-    { "path": "./examples/minimal" }
+    {
+      "path": "./core"
+    },
+    {
+      "path": "./adapters/in-memory"
+    },
+    {
+      "path": "./examples/minimal"
+    },
+    {
+      "path": "./adapters/node-rpc"
+    },
+    {
+      "path": "./adapters/node-websocket"
+    }
   ]
 }

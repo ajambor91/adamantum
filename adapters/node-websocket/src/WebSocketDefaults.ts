@@ -1,0 +1,1 @@
+export const WebSocketDefaults = Object.freeze({ Host: '127.0.0.1', Path: '/adamantum/peer', MaxPending: 128, MaxInFlight: 32, MaxPeers: 8, TimeoutMs: 5_000, HeartbeatMs: 10_000, ConnectAttempts: 3, BackoffMs: 20 });

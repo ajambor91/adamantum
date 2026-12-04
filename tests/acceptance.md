@@ -1,45 +1,44 @@
 # Acceptance test matrix
 
-## Stage 0–1 verification (2026-12-03)
+## Current verification — 2026-12-04
 
-Executable suites are `protocol-config.test.mjs`, `protocol-review.test.mjs`, `runtime.test.mjs`, `runtime-resources.test.mjs`, `adapters.test.mjs` and `flow-limits.test.mjs`. Run `npm run check` for lint, strict typecheck, build and tests; `npm run example` executes the standalone read/write flow. See [implementation report](../docs/06-implementation.md).
+Integration review adds rejected HTTP streaming-body cancellation and concurrent/reverse-order dependency cleanup regressions: **92/92** tests. The 90-test results below describe the preceding implementation baseline; [review evidence](../docs/reviews/2026-12-04-core-integration.md) and IMPLEMENTATION_STATUS record current commands.
 
-| Scope | Current status |
+`npm run check` was executed on Node 22.13.0, 24.21.0 and 26.10.0: **90/90 tests**, no skipped/todo; AST, lint, strict types (including compile-time negative cases), build, Core independence and the read/write example pass. Core: 94 modules and 375 edges, without platforms or cycles. Network tests use real 127.0.0.1 sockets and require sandbox listen permission.
+
+| Scope | Executable evidence |
 |---|---|
-| Minimal public read/write, optional modules disabled, inline correlation | Implemented and tested |
-| Protected/signing/queue/gateway/egress/persistence requirements | Rejected at startup; implementations deferred |
-| Client policy overrides, spoofed caller, unknown operations, schema errors | Rejected before business effects; tested |
-| Required DB/transport resources and capabilities, undeclared bindings/handlers | Rejected at startup; tested |
-| JSON limits, unsafe keys/non-JSON values, expired requests/hop limit | Rejected; tested |
-| Immutable config, isolated concurrent request contexts, safe errors | Implemented and tested |
-| Exchange database/transport adapters without changing handlers | Tested |
-| JWT cryptography, D1Gateway, Redis ACL, Queue, WSS, durable recovery | Not implemented or executed; future stages |
+| Minimal profile, policy validation, config/Env, dispatch and sanitization | protocol-config, protocol-review, runtime, runtime-resources, flow-limits |
+| DB/transport interchangeability, boundary copies, named operations | adapters and runtime |
+| Dependencies: zero/two DBs/non-DB, alias types, contract/provider/binding/caps | dependencies, tests/types/dependencies.ts |
+| Denial before effects, scope expiration, concurrency isolation, partial/error cleanup | dependencies |
+| Models vs DTOs, factory/codec, request/response/error, safe errors | communication |
+| Client → router → A → B → A → client, independent config/runtime | communication-fixture used in communication, http-rpc, websocket |
+| Global trace/deadline/hop, cyclic allowed connections and construction DAG | communication |
+| HTTP: path/method/media, fatal UTF-8, bytes, pending, timeout, correlation, immutable limits | http-rpc — real listeners |
+| WS: simultaneous requests in both directions, out-of-order, pending/late replies, disconnect/reconnect without replay | websocket — real channel |
+| WS: wrong sender, malformed/binary/oversize/Origin, heartbeat/backpressure, work limit after disconnect | websocket |
+| Schema and independent codec, exact UTF-8 bytes, structural and runtime rejections | conformance, specification/conformance/v1 |
+| Barrel-only, class ownership, domain codes, API exports | barrels |
+| Transitive/type-only platform imports, escape, cycles, ambient globals and package/tsconfig dependencies | core-independence |
+| Every test in exactly one CI group | test-groups |
 
-## Target matrix for subsequent stages
+`tests/fixtures/core-exports.json` describes the intended API after additions; the initial 1a refactor preserved exports, and new public mechanisms were added explicitly. Privileged internals remain unexported.
 
-| Case | Expected |
+## History and boundaries
+
+Stages 0–1: 47 tests; structure refactor: 51; governance integration: 60; task 08: 67; models/communication: 71; HTTP: 75. The current 90 preserve historical scenarios with an explicit API 0.2 migration (context.database → deps). The [historical report](../docs/06-implementation.md) does not replace current results.
+
+The [benchmark](../benchmarks/README.md) was run locally after the refactor. It is not a network or durable database load test or a CI gate. No comparable pre-refactor measurement exists.
+
+## Deferred features and future criteria
+
+| Future area | Criterion before claiming support |
 |---|---|
-| Minimal public read, all optional modules off | Router → service → local adapter → inline result |
-| Protected operation, Auth disabled | Config rejected / deny |
-| Client sets auth=false, gateway=direct | Cannot weaken trusted operation policy |
-| Public read through D1Gateway | Allowed caller, only registered read query |
-| Unauthorized write through direct RPC | Denied before side effect |
-| Forged JWT / wrong audience / type / issuer / algorithm / expired | Denied |
-| Signed payload or replyTo changed | Denied |
-| Service claims other identity in envelope | Denied or overwritten by trusted identity |
-| Gateway scope not granted | Denied |
-| Redis Gateway reads security namespace | Denied by provider ACL and gateway policy |
-| Queue duplicate after DB commit | Single logical side effect; existing result reused |
-| Auth token expired while queued | Reauthorize safely or reject |
-| Crash after commit before result delivery | Recover from durable idempotency/outbox record |
-| WSS reconnect on another node | New epoch; old disconnect does not erase new session |
-| Result addressed to another user | Denied, no data leakage |
-| Disabled egress with egress-only policy | Config rejected |
-| InMemory persistence with reliable durable policy | Config rejected |
-| Missing binding / unavailable mandatory module | Fail closed; independent public operations survive |
-| Two concurrent users in same isolate | No leaked request context |
-| Large payload / unknown message version / unsupported capability | Rejected before costly processing |
-| Repeated timeout / DLQ | Bounded retries and accurate job status |
-| Secret in logs | Test fails |
+| Security/Auth, TLS/peer identity, JWT/JCS/JWS | Versioned profile and cryptographic vectors: issuer/audience/alg/typ, tampering, expiry, replay, delegation |
+| Cloudflare/D1/Gateway | Stage 2 after 08/09 stabilization; local runtime, the same handler direct/gateway, ACL and fail-closed |
+| Client WSS/Egress | Sessions/epoch, reconnect on another node, user isolation, response to the correct session |
+| Queues and persistence | At-least-once, durable idempotency/outbox, retry/DLQ, crash tests and reauthorization |
+| Additional languages | Shared normative fixtures plus runtime-specific conformance tests |
 
-Adapter conformance for local transport/database is tested. No benchmarks have been run. The target matrix describes intended behavior; only the stage 0–1 subset above has an executable implementation.
+Protected policies and unsupported capabilities remain rejected. Public JSON v1 retains JSON.parse without duplicate-key detection; a canonical profile requires separate version selection and tests. Timeout does not imply rollback. No exactly-once, durable WS, public listener, deployment, CMS or production auth.
