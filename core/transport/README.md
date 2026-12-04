@@ -1,21 +1,21 @@
 # Transport adapters
 
-## Aktualna implementacja
+## Current implementation
 
-[`AbstractTransport`](AbstractTransport.ts) deklaruje capabilities request/send/durable i operuje na narrow `DispatchEndpoint.dispatch`. Dostępny [`InMemoryTransport`](../../adapters/in-memory/src/InMemoryTransport.ts) posiada zamkniętą mapę bindingów i kopiuje JSON na granicy wywołania. Request jest wymagany dla inline; send jest oczekiwanym best-effort, bez trwałości. Działają także osobne adaptery Node [HTTP RPC](../../adapters/node-rpc/README.md) oraz [WebSocket](../../adapters/node-websocket/README.md), ograniczone do loopback. Queue i pozostałe profile z tabeli są planem. Własny adapter może zastąpić implementację bez zmiany handlera; test conformance sprawdza również alternatywny transport.
+[`AbstractTransport`](AbstractTransport.ts) declares request/send/durable capabilities and operates on the narrow `DispatchEndpoint.dispatch` interface. Available [`InMemoryTransport`](../../adapters/in-memory/src/InMemoryTransport.ts) has a closed binding map and copies JSON at the call boundary. Request is required for inline; send is awaited best-effort without durability. Separate Node [HTTP RPC](../../adapters/node-rpc/README.md) and [WebSocket](../../adapters/node-websocket/README.md) adapters also work, restricted to loopback. Queue and the remaining profiles in the table are planned. A custom adapter may replace the implementation without changing handlers; conformance tests also check an alternative transport.
 
-AbstractTransport definiuje wspólny kontrakt i capabilities; konkretne adaptery implementują tylko wspierane operacje. Kompozycja z MessageDispatcher/CommunicationManager zamiast zależności Core od konkretnego runtime.
+AbstractTransport defines the shared contract and capabilities; concrete adapters implement supported operations only. Use composition with MessageDispatcher/CommunicationManager instead of making Core depend on a particular runtime.
 
-| Adapter | Capabilities | Ograniczenia |
+| Adapter | Capabilities | Limitations |
 |---|---|---|
-| InMemoryTransport | request, awaited send | bez trwałości, testy |
-| RpcTransport | request/response, awaited send | nie jest durable queue |
-| WebSocketTransport | bidirectional frames, multiplex po correlationId | reconnect i backpressure we własnym protokole |
-| QueueTransport | durable enqueue, consume, retry | at-least-once; nie request/response inline |
-| HttpTransport | request/response | ograniczony czas życia requestu |
+| InMemoryTransport | request, awaited send | no durability, tests |
+| RpcTransport | request/response, awaited send | not a durable queue |
+| WebSocketTransport | bidirectional frames, multiplexing by correlationId | reconnect and backpressure in its own protocol |
+| QueueTransport | durable enqueue, consume, retry | at-least-once; no inline request/response |
+| HttpTransport | request/response | bounded request lifetime |
 
-Poniższy szerszy kontrakt jest projektem; obecne send oczekuje request/reply i nie jest osobnym durable acknowledgement.
+The broader contract below is a design; current send awaits request/reply and is not a separate durable acknowledgement.
 
-Pseudokontrakt: normalize → validate capability → encode → send → decode result / accepted receipt. Adapter zwraca typowany wynik, odróżnia odmowę, timeout, błąd transportu i błąd biznesowy. Deadline przenoszony w wiadomości, cancellation tylko gdy wspierane. Nie udawaj wsparcia synchronicznego request dla kolejki. Connection adapter rejestruje callbacki odbioru z kontekstem zaufanego endpointu.
+Pseudocontract: normalize → validate capability → encode → send → decode result / accepted receipt. An adapter returns a typed result and distinguishes denial, timeout, transport failure and business error. Deadline travels in the message; cancellation applies only when supported. Do not pretend a queue supports synchronous requests. A connection adapter registers receiver callbacks with trusted endpoint context.
 
-Docelowy kliencki WebSocket (osobny od obecnego wewnętrznego peera): WSS, walidacja Origin wg konfiguracji, limit handshake i wiadomości, heartbeat, reconnect z backoff, ograniczenie liczby pending requests i rozmiaru buforów; zamknij niepoprawne/przeciążone połączenia. Nie przechowuj JWT w URL ani tokenów w logach. Sesje anonymous tylko dla jawnie publicznych operacji. Autentykacja w dedykowanej pierwszej wiadomości lub bezpiecznym handshake, timeout na uwierzytelnienie jeśli wymagane. Przy reconnect generuj nową connectionEpoch.
+Target client WebSocket (separate from the current internal peer): WSS, configured Origin validation, handshake and message limits, heartbeat, reconnect with backoff, bounded pending requests and buffers; close invalid/overloaded connections. Do not put JWTs in URLs or tokens in logs. Anonymous sessions are allowed only for explicitly public operations. Authenticate through a dedicated first message or secure handshake, with an authentication timeout where required. Generate a new connectionEpoch on reconnect.

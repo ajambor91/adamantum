@@ -1,20 +1,20 @@
-# Lokalny baseline po refaktorze 08/09
+# Local baseline after refactoring 08/09
 
-Uruchomienie: `npm run benchmark` (build + `node benchmarks/baseline.mjs`). Skrypt zapisuje JSON/CSV w results; przed kolejnym porównaniem zachowaj poprzednie pliki pod nową nazwą. Bez usług zewnętrznych. To pierwszy baseline po zmianach; nie istnieje porównywalny pomiar sprzed refaktoru.
+Run: `npm run benchmark` (build + `node benchmarks/baseline.mjs`). The script writes JSON/CSV to results; preserve previous files under a new name before the next comparison. No external services. This is the first baseline after the changes; no comparable pre-refactor measurement exists.
 
-## Metoda i pochodzenie
+## Method and provenance
 
-Pomiar: 2026-12-03T23:51:38.398Z UTC (lokalnie 2026-12-04), Node v24.21.0, Linux, 11th Gen Intel(R) Core(TM) i7-11800H @ 2.30GHz; dostępne CPU: 16. Parent commit: `37e25ab6ef80c07249edfffeebeae01308dbd6a1`. Pomiar wykonano na niecommitowanym drzewie (`dirty:true`), identyfikowanym SHA-256 źródeł `dd4f5f36cef8dcc5cfd5d1fbd66f512217b278b5788fe6137ff135da4557d14c`. Fingerprint obejmuje Core, adaptery, lockfile i skrypt; commit rodzica nie jest identyfikatorem całego badanego drzewa.
+Measurement: 2026-12-03T23:51:38.398Z UTC (2026-12-04 local time), Node v24.21.0, Linux, 11th Gen Intel(R) Core(TM) i7-11800H @ 2.30GHz; available CPUs: 16. Parent commit: `37e25ab6ef80c07249edfffeebeae01308dbd6a1`. Measured on an uncommitted tree (`dirty:true`), identified by source SHA-256 `dd4f5f36cef8dcc5cfd5d1fbd66f512217b278b5788fe6137ff135da4557d14c`. The fingerprint covers Core, adapters, lockfile and script; the parent commit does not identify the entire measured tree.
 
-Payload text: 128/1024/8192 bajtów ASCII; concurrency 1/8; 10 warmup wywołań przed każdym powtórzeniem, 3 powtórzenia po 100 mierzonych wywołań. JSON zawiera 150 serii z p50/p95/p99, throughput, CPU user/system i delta heap/RSS. referenceEnvelopeBytes to rozmiar pojedynczej referencyjnej koperty echo, nie suma ruchu całego przepływu. Konfiguracje i transporty budowane są przed pomiarem.
+Payload text: 128/1024/8192 ASCII bytes; concurrency 1/8; 10 warmup calls before each repeat, 3 repeats of 100 measured calls. JSON contains 150 series with p50/p95/p99, throughput, user/system CPU and heap/RSS deltas. referenceEnvelopeBytes is the size of one reference echo envelope, not total traffic for the entire flow. Configuration and transports are constructed before measurement.
 
-Łańcuchy 1/5/10 obejmują rzeczywistych logicznych odbiorców i scoped OperationClient; transport jest InMemory. Codec/walidacja są mierzone osobno od tego przepływu. Fake DB jest testem lokalnego named write, bez dysku i transakcji. Osobny V8 HeapProfiler sampling (4096 bajtów, 200 wywołań) daje szacunkowe alokacje, także obiektów zebranych przez GC. Wyniki sampling nie są dokładną sumą alokacji, a delta heap/RSS nie zastępuje takiego pomiaru.
+The 1/5/10 chains contain actual logical receivers and scoped OperationClient; transport is InMemory. Codec/validation are measured separately from that flow. Fake DB tests a local named write, without disk or transactions. Separate V8 HeapProfiler sampling (4096 bytes, 200 calls) estimates allocations, including GC-collected objects. Sampling results are not an exact allocation sum, and heap/RSS deltas do not replace such a measurement.
 
-## Przykładowy wycinek wyniku
+## Sample result slice
 
-Payload text 1024 bajty, concurrency 1; mediana percentyli z trzech powtórzeń (ms). Pełny wynik zachowano w [JSON](results/local-baseline.json) oraz [CSV](results/local-baseline.csv).
+Payload text 1024 bytes, concurrency 1; median of percentiles from three repeats (ms). Full results are preserved in [JSON](results/local-baseline.json) and [CSV](results/local-baseline.csv).
 
-| Przypadek | p50 ms | p95 ms |
+| Case | p50 ms | p95 ms |
 |---|---:|---:|
 | raw-domain | 0.0001 | 0.0002 |
 | validated-copy-domain | 0.0123 | 0.0151 |
@@ -25,8 +25,8 @@ Payload text 1024 bajty, concurrency 1; mediana percentyli z trzech powtórzeń 
 | in-memory-5-hops | 0.8652 | 1.0079 |
 | in-memory-10-hops | 1.7042 | 1.8678 |
 
-Raw-domain nie ma walidacji, routingu ani równoważnych gwarancji; validated-copy-domain wykonuje dwie walidowane kopie danych, nie cały pipeline. Te wiersze pokazują koszt konkretnych operacji, nie procentowy narzut bezpiecznego frameworka nad równoważnym systemem.
+Raw-domain has no validation, routing or equivalent guarantees; validated-copy-domain performs two validated data copies, not the whole pipeline. These rows show the cost of specific operations, not percentage overhead of a secure framework over an equivalent system.
 
-## Ograniczenia
+## Limitations
 
-Współdzielony host, małe próbki, wpływ JIT/GC i kolejności serii; p99 z 100 wywołań jest niestabilny. Promise concurrency w jednym procesie nie oznacza równoległości CPU. Brak pomiarów latency sieci HTTP/WS, rzeczywistej DB, Security i produkcyjnego ruchu. Nie wyciągamy wniosków o regresji, docelowej przepustowości ani oszczędności kosztów. Benchmark nie ma progu CI i nie uzasadnia osłabienia walidacji.
+Shared host, small samples, JIT/GC and series order effects; p99 from 100 calls is unstable. Promise concurrency in one process does not imply CPU parallelism. No HTTP/WS network latency, real database, Security or production traffic measurements. We draw no conclusions about regressions, target throughput or cost savings. The benchmark has no CI threshold and does not justify weakening validation.

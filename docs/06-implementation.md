@@ -1,42 +1,42 @@
-# 06. Implementacja etapów 0 i 1
+# 06. Stages 0 and 1 implementation
 
-Stan: 2026-12-03. Dokument odróżnia uruchomiony kod od docelowej architektury opisanej w pozostałych specyfikacjach.
+Status: 2026-12-03. This document distinguishes executed code from the target architecture in the other specifications.
 
-## Etap 0 — repo i kontrakty
+## Stage 0 — repository and contracts
 
-Dodano npm workspaces: `@adamantum/core`, `@adamantum/in-memory`, `@adamantum/cloudflare`, `@adamantum/browser` i `@adamantum/example-minimal`. Dwa pakiety przyszłych integracji nie eksportują jeszcze API. Core kompiluje się oddzielnie z ES2022 i bez platformowych typów; ESLint dodatkowo zabrania importów platform i adapterów. Dodano strict TypeScript z `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitOverride`, build z deklaracjami, lockfile oraz skrypty lint/typecheck/test/example. Kontrakty działającej implementacji są eksportowane przez `core/index.ts`, a decyzje zapisano w ADR-001–004.
+Added npm workspaces: `@adamantum/core`, `@adamantum/in-memory`, `@adamantum/cloudflare`, `@adamantum/browser` and `@adamantum/example-minimal`. The two future integration packages do not yet export an API. Core compiles separately with ES2022 and without platform types; ESLint additionally prohibits platform and adapter imports. Added strict TypeScript with `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitOverride`, declaration builds, a lockfile and lint/typecheck/test/example scripts. Working implementation contracts are exported through `core/index.ts`; decisions are recorded in ADR-001–004.
 
-Weryfikacja etapu: instalacja z lockfile (`npm ci --offline --ignore-scripts --no-audit --no-fund`), lint, strict typecheck i build. Brak zależności runtime w core. Ograniczenia: pakiety prywatne, bez publikacji; Cloudflare/browser są zarezerwowanymi miejscami. Następny krok etapu 0 był minimalnym przepływem z etapu 1 opisanym poniżej.
+Stage verification: lockfile installation (`npm ci --offline --ignore-scripts --no-audit --no-fund`), lint, strict typecheck and build. No Core runtime dependencies. Limitations: private packages, no publication; Cloudflare/browser are reserved placeholders. Stage 0's next step was the minimal stage 1 flow below.
 
-## Etap 1 — minimalny pionowy przepływ
+## Stage 1 — minimal vertical flow
 
-Uruchomiony przepływ:
+Executed flow:
 
 ```text
 client endpoint → RouterDispatcher → MessageDispatcher → InMemoryTransport
-  → ServiceDispatcher → handler AbstractService → FakeDatabaseAdapter
-  → skorelowana RESPONSE/ERROR inline
+  → ServiceDispatcher → AbstractService handler → FakeDatabaseAdapter
+  → correlated inline RESPONSE/ERROR
 ```
 
-`ConfigProvider` waliduje i zamraża manifest. `OperationRegistry` współdzieli jeden snapshot polityk. Router i serwis są rozszerzeniami abstrakcyjnych komponentów z walidowanym Env; transport i baza są wstrzykiwane. Polityka wybiera trasę i dostęp do bazy. Publiczny klient nie może wybierać bindingu, osłabiać autoryzacji lub eksportować metod klasy potomnej. Endpointy mają wyłącznie `dispatch`; fabryki endpointów należą do zaufanego composition root i nie mogą być zdalnie udostępniane.
+`ConfigProvider` validates and freezes the manifest. `OperationRegistry` shares one policy snapshot. Router and service extend abstract components with validated Env; transport and database are injected. Policy selects the route and database access. A public client cannot select bindings, weaken authorization or export subclass methods. Endpoints expose only `dispatch`; endpoint factories belong to the trusted composition root and must not be exposed remotely.
 
-[`examples/minimal/src/index.ts`](../examples/minimal/src/index.ts) definiuje `RecordService`, `IngressRouter`, manifest oraz publiczne `records.read` i `records.write` na nietrwałych rekordach testowych. Żaden opcjonalny moduł nie jest wymagany. [`run.ts`](../examples/minimal/src/run.ts) wykonuje zapis i odczyt. Przykład nie jest CMS-em.
+[`examples/minimal/src/index.ts`](../examples/minimal/src/index.ts) defines `RecordService`, `IngressRouter`, the manifest and public `records.read` and `records.write` operations on volatile test records. No optional module is required. [`run.ts`](../examples/minimal/src/run.ts) performs write and read. The example is not a CMS.
 
-Testy obejmują:
+Tests cover:
 
-- E2E publicznego odczytu/zapisu bez Auth, Redis, DO, Gateway, kolejki i Egress; osobny test wymiany transportu oraz bazy bez zmiany handlerów.
-- Brak lub niedostępność wymaganej zależności, brak handlera, niezgodność konfiguracji komponentu i rejestru, unsupported capabilities i wymagania późniejszych etapów.
-- Nieznane operacje i wersje, próby nadpisania polityki, bezpośrednie wywołanie serwisu przez niedozwolonego callera i podszywanie się przez `source`.
-- Strukturę koperty, schematy wejścia/wyjścia, limity rozmiaru UTF-8 i głębokości, deadline/hop limit, cykle, gettery i prototype pollution.
-- Niezmienność konfiguracji i niezależność kopii danych, korelację i adresowanie odpowiedzi, sanitizację błędów oraz brak domyślnych logów z sekretem.
-- Współbieżne wywołania różnych klientów bez współdzielenia kontekstu requestu; deadline po zapisie bez fałszywej obietnicy rollback.
+- Public read/write E2E without Auth, Redis, DO, Gateway, queue or Egress; a separate test exchanges transport and database without handler changes.
+- Missing or unavailable required dependency, missing handler, component/registry configuration mismatch, unsupported capabilities and later-stage requirements.
+- Unknown operations and versions, policy override attempts, direct service invocation by a forbidden caller and `source` spoofing.
+- Envelope structure, input/output schemas, UTF-8 size and depth limits, deadline/hop limits, cycles, getters and prototype pollution.
+- Immutable configuration and independent data copies, response correlation/addressing, error sanitization and no default secret-bearing logs.
+- Concurrent calls from different clients without shared request context; deadline after a write without a false rollback promise.
 
-Weryfikacja etapu: `npm run check` — lint, typecheck, build i **47/47 testów zakończonych sukcesem** — oraz `npm run example`, który zwrócił zgodne wyniki zapisu i odczytu. Wykonano na Node.js 26.10.0 i npm 11.19.1. Polecenia nie uruchamiają żadnych usług zewnętrznych. Macierz zakresu znajduje się w [`tests/acceptance.md`](../tests/acceptance.md).
+Stage verification: `npm run check` — lint, typecheck, build and **47/47 passing tests** — plus `npm run example`, which returned matching write/read results. Executed on Node.js 26.10.0 and npm 11.19.1. Commands do not start external services. Scope matrix: [`tests/acceptance.md`](../tests/acceptance.md).
 
-## Ograniczenia i następny krok
+## Limitations and next step
 
-Wspierane są `REQUEST`/`RESPONSE`/`ERROR`, JSON, jawne publiczne operacje, direct delivery, dataAccess none/direct, persistence none i odpowiedź inline. Brak Auth/Security oznacza, że operacje chronione są odrzucane przy konfiguracji. Nie ma kryptografii, tokenów, HTTP/WSS/RPC platformowego, kolejek, Gateway, D1, DI container, trwałej idempotencji ani retry. Schematy domenowe są implementacjami `Schema<T>` podawanymi przez aplikację; framework dodatkowo waliduje zwracany przez nie JSON. Zegar i generator ID są wstrzykiwane przez runtime.
+Supported: `REQUEST`/`RESPONSE`/`ERROR`, JSON, explicit public operations, direct delivery, dataAccess none/direct, persistence none and inline responses. Without Auth/Security, protected operations are rejected during configuration. No cryptography, tokens, HTTP/WSS/platform RPC, queues, Gateway, D1, DI container, durable idempotency or retry. Domain schemas are application-provided `Schema<T>` implementations; the framework additionally validates the JSON they return. Runtime injects the clock and ID generator.
 
-InMemoryTransport i fake bazy nie zapewniają trwałości, transakcji ani exactly-once. Przekroczenie deadline nie przerywa już uruchomionej operacji i nie wycofuje efektów. Nie wykonano testów Cloudflare, JWT, WebSocketów ani crash recovery; te mechanizmy nie są zaimplementowane. Nie wdrożono projektu i nie utworzono zasobów chmurowych.
+InMemoryTransport and fake databases provide no durability, transactions or exactly-once. Exceeding a deadline does not interrupt an already running operation or undo its effects. Cloudflare, JWT, WebSocket and crash recovery tests were not run; these mechanisms are not implemented. No deployment or cloud resources were created.
 
-Następny krok zgodny z roadmapą: **etap 2**, lokalny adapter Worker/runtime, jawna mapa bindingów oraz D1 direct i proxy D1Gateway, z testami lokalnymi bez zdalnego deploymentu. Bezpieczeństwo tokenów pozostaje etapem 3.
+Next step according to the roadmap: **stage 2**, a local Worker/runtime adapter, explicit binding map and D1 direct/D1Gateway proxy, with local tests and no remote deployment. Token security remains stage 3.

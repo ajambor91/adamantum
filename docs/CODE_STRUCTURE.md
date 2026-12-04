@@ -1,36 +1,36 @@
-# Struktura kodu
+# Code structure
 
-`index.ts` zawiera wyłącznie statyczne re-eksporty publicznego API. Importy wewnętrzne prowadzą do nazwanych modułów z rozszerzeniem `.js` (ESM). Pakiety eksportują wyłącznie entry pointy zadeklarowane w package.json; resolver, scope i dostęp do rejestru handlerów pozostają wewnętrzne. Build output nie jest źródłem do edycji.
+`index.ts` contains static public API re-exports only. Internal imports point to named modules with the `.js` extension (ESM). Packages export only entrypoints declared in package.json; resolver, scope and handler registry access remain internal. Build output is not an editing source.
 
-| Moduł | Odpowiedzialność |
+| Module | Responsibility |
 |---|---|
-| `core/protocol/messages` | Immutable modele AbstractMessage, RequestMessage, ResponseMessage, ErrorMessage |
-| `core/protocol/dto` | Oddzielne serializowalne DTO header/routing/payload/transit/envelope |
-| `core/protocol/factories`, `codecs` | MessageFactory oraz AbstractMessageCodec/JsonMessageCodec; jawne przejście model ↔ DTO |
-| `core/protocol/validators` | JsonValidator, EnvelopeValidator i małe leaf helpers; compatibility wrappers w validation.ts |
-| `core/protocol/constants`, `exceptions` | Typy/wersje/pola/adresowanie/kody/bezpieczne komunikaty/limity oraz wyspecjalizowane FrameworkError |
-| `core/config/validators` | Osobne walidatory komponentów, grafu, polityk, modułów i limitów; immutable ConfigProvider |
-| `core/dependencies` | Token, deklaracja, Registry, Resolver, Scope, local/factory providers i lifecycle lease |
-| `core/communication` | OperationContract, ograniczony OperationClient i lokalny CommunicationManager |
-| `core/messaging`, `service` | Kontrolowane dispatchery/rejestr operacji, AbstractService i metadane RequestContext |
-| `core/persistence`, `transport`, `runtime`, `routing` | Abstrakcyjne API i kontrakty; databaseToken egzekwuje scope DB |
-| `adapters/in-memory/src` | Wymienne implementacje transportu/bazy i composition root |
-| `adapters/node-rpc/src` | HTTP receiver/transport, immutable config i walidacja loopback endpointu |
-| `adapters/node-websocket/src` | Peer/server, pending registry, admission limiter, immutable config i loopback address |
-| `examples/minimal/src` | Osobne serwis/router, schematy, manifest i composition root aplikacji |
-| `specification/protocol`, `conformance` | Językowo neutralny profil v1, JSON Schema i wektory zgodności |
-| `benchmarks` | Powtarzalny skrypt pomiarów i surowe lokalne wyniki |
+| `core/protocol/messages` | Immutable AbstractMessage, RequestMessage, ResponseMessage, ErrorMessage models |
+| `core/protocol/dto` | Separate serializable header/routing/payload/transit/envelope DTOs |
+| `core/protocol/factories`, `codecs` | MessageFactory and AbstractMessageCodec/JsonMessageCodec; explicit model ↔ DTO transition |
+| `core/protocol/validators` | JsonValidator, EnvelopeValidator and small leaf helpers; compatibility wrappers in validation.ts |
+| `core/protocol/constants`, `exceptions` | Types/versions/fields/addressing/codes/safe messages/limits and specialized FrameworkError subclasses |
+| `core/config/validators` | Separate component, graph, policy, module and limit validators; immutable ConfigProvider |
+| `core/dependencies` | Token, declaration, Registry, Resolver, Scope, local/factory providers and lifecycle lease |
+| `core/communication` | OperationContract, restricted OperationClient and local CommunicationManager |
+| `core/messaging`, `service` | Controlled dispatchers/operation registry, AbstractService and RequestContext metadata |
+| `core/persistence`, `transport`, `runtime`, `routing` | Abstract API and contracts; databaseToken enforces DB scope |
+| `adapters/in-memory/src` | Replaceable transport/database implementations and composition root |
+| `adapters/node-rpc/src` | HTTP receiver/transport, immutable config and loopback endpoint validation |
+| `adapters/node-websocket/src` | Peer/server, pending registry, admission limiter, immutable config and loopback address |
+| `examples/minimal/src` | Separate service/router, schemas, manifest and application composition root |
+| `specification/protocol`, `conformance` | Language-neutral v1 profile, JSON Schema and conformance vectors |
+| `benchmarks` | Reproducible measurement script and raw local results |
 
-Każda istotna klasa, DTO, interfejs, typ lub enum ma nazwany plik. Małe nierozerwalne kontrakty mogą pozostać razem. Katalogi odpowiedzialności powstają wraz z implementacją. Nie tworzymy pustych katalogów ani klas wyłącznie dla opakowania funkcji. Dziedziczenie dotyczy API frameworka; transport, konfiguracja i persistence są komponowane. Strategy tokena zakresuje dostarczoną implementację; Factory tworzy wiadomości i zależności request-scoped. Builder/Transformer dodajemy dopiero przy wykazanej potrzebie.
+Every significant class, DTO, interface, type or enum has a named file. Small inseparable contracts may stay together. Responsibility directories are introduced with implementation. Do not create empty directories or classes that merely wrap functions. Inheritance serves the framework API; transport, configuration and persistence use composition. A token's Strategy scopes the supplied implementation; Factory creates messages and request-scoped dependencies. Add Builder/Transformer only when a need is demonstrated.
 
-Współdzielone wartości semantyczne należą do domeny: ProtocolFields/MessageType/ProtocolVersion/ErrorCode/AddressScheme/MessageLimitBounds/SafeErrorMessages w protokole, OperationPolicyValues w config, defaults w adapterach. Preferujemy runtime obiekty `as const` i typy wyprowadzone z wartości. Lokalne niepowtarzane literały nie wymagają mechanicznego wydzielania.
+Shared semantic values belong to their domains: ProtocolFields/MessageType/ProtocolVersion/ErrorCode/AddressScheme/MessageLimitBounds/SafeErrorMessages in protocol, OperationPolicyValues in config, defaults in adapters. Prefer runtime `as const` objects and types derived from their values. Local nonrepeated literals do not require mechanical extraction.
 
-FrameworkError i jego podklasy przechowują diagnostykę wewnętrzną. Stały bezpieczny komunikat wire wybiera kod błędu; nie kopiujemy tekstu wyjątku adaptera lub handlera. parseJson nadal odrzuca instancje klas. Handler otrzymuje wyłącznie zamknięty kontener scoped deps, nigdy globalny rejestr/Env/bindingi. Snapshot konfiguracji nie oznacza zamrażania żywych połączeń; fasady egzekwują zakres i wygaśnięcie.
+FrameworkError and its subclasses hold internal diagnostics. Error codes select fixed safe wire messages; do not copy adapter or handler exception text. parseJson still rejects class instances. A handler receives only a closed scoped deps container, never a global registry/Env/bindings. A configuration snapshot does not mean freezing live connections; facades enforce scope and expiration.
 
-## Automatyczne egzekwowanie
+## Automated enforcement
 
-`npm run check:barrels` analizuje AST źródeł Core/adapters/examples/sdk: indexy tylko re-exports, najwyżej jedna klasa na moduł, nazwa pliku odpowiada klasie, kody FrameworkError pochodzą ze stałych. Testy obejmują odrzucenia i leaf helpers. Fixture eksportów sprawdza zamierzone publiczne API i brak uprzywilejowanych eksportów; aktualizujemy ją świadomie przy dodatkach API.
+`npm run check:barrels` analyzes Core/adapters/examples/sdk source AST: indexes contain re-exports only, at most one class per module, filename matches class name, FrameworkError codes come from constants. Tests cover rejections and leaf helpers. The export fixture checks the intended public API and absence of privileged exports; update it deliberately when adding API.
 
-ESLint odrzuca importy platform w Core; checker `npm run check:core` niezależnie sprawdza graf importów (także type-only), cykle, escape do adapterów, dynamiczne ładowanie, ambient globals i zależności package/tsconfig. Obecny wynik: 94 moduły, 375 krawędzi. `run-tests.mjs` wymaga pełnego, rozłącznego przypisania testów do grup. Governance z PR #1 oraz AST z PR #3 zachowano wspólnie w PR #4.
+ESLint rejects platform imports in Core; `npm run check:core` independently checks the import graph (including type-only imports), cycles, escapes into adapters, dynamic loading, ambient globals and package/tsconfig dependencies. Current result: 94 modules, 375 edges. `run-tests.mjs` requires complete, disjoint test group assignment. Governance from PR #1 and AST checks from PR #3 were preserved together in PR #4.
 
-Kontrole nie dowodzą semantycznej poprawności kontraktu ani nie stanowią sandboxa dla wrogiego kodu działającego w tym samym procesie. Review sprawdza uzasadnienie abstrakcji, odpowiedzialności, hermetyzację i zakres uprawnień.
+These checks neither prove semantic contract correctness nor sandbox hostile code running in the same process. Review checks justified abstractions, responsibilities, encapsulation and permission scope.

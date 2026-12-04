@@ -1,15 +1,15 @@
 # Messaging Core
 
-## Aktualna implementacja
+## Current implementation
 
-[`index.ts`](index.ts) zawiera `OperationRegistry`, `RouterDispatcher`, `ServiceDispatcher` i transportowy `MessageDispatcher`. Dostępne są bezpośrednie, oczekiwane wywołania i skorelowane odpowiedzi inline. Rejestr wskazuje wyłącznie statyczne bindingi; wynik musi mieć zgodne correlationId, adresy i operację. Błędy handlera są sanitizowane. Deadline jest sprawdzany na granicach wykonania i nie wycofuje zapisu. Zaimplementowano lokalny CommunicationManager i scoped OperationClient w [communication](../communication/README.md). Publish/subscribe, cancel, queue, Egress i MessageStore opisane niżej nie są jeszcze dostępne.
+[`index.ts`](index.ts) exposes `OperationRegistry`, `RouterDispatcher`, `ServiceDispatcher` and transport `MessageDispatcher`. Direct awaited calls and correlated inline responses are available. The registry references static bindings only; results must match correlationId, addresses and operation. Handler errors are sanitized. Deadlines are checked at execution boundaries and do not roll back writes. Local CommunicationManager and scoped OperationClient are implemented in [communication](../communication/README.md). Publish/subscribe, cancel, queue, Egress and MessageStore described below are not yet available.
 
-`AbstractMessagingClient` udostępnia koncepcyjne operacje: request, send, respond, publish, subscribe (jeżeli adapter obsługuje), cancel. `MessageDispatcher` wybiera transport, nie implementuje reguł biznesowych. `MessageSerializer` i `MessageValidator` są wspólnymi komponentami. `MessageStore` jest niezależnym adapterem persistence.
+`AbstractMessagingClient` offers conceptual operations: request, send, respond, publish, subscribe (when supported by the adapter), cancel. `MessageDispatcher` selects transport and does not implement business rules. `MessageSerializer` and `MessageValidator` are shared components. `MessageStore` is an independent persistence adapter.
 
-## Dwa typy odpowiedzi
+## Two response types
 
-- Główne zadanie: Service emituje RESPONSE/ERROR do Egress; routing po zaufanym replyTo i correlationId. Nie musi wracać logicznie przez wszystkie komponenty.
-- Wywołanie pomocnicze: Service ↔ Gateway (lub inny jawnie dostępny Service). RPC zwraca wynik do wywołującego, nie emituje odpowiedzi klienta.
+- Main task: Service emits RESPONSE/ERROR to Egress, routed by trusted replyTo and correlationId. It need not logically return through every component.
+- Auxiliary call: Service ↔ Gateway (or another explicitly available Service). RPC returns the result to the caller rather than emitting the client's response.
 
 ```mermaid
 sequenceDiagram
@@ -21,7 +21,7 @@ sequenceDiagram
  participant G as D1 Gateway
  participant E as Egress
  participant W as Connection DO
- C->>R: REQUEST + user JWT (przez Connection DO)
+ C->>R: REQUEST + user JWT (via Connection DO)
  R->>A: authorize
  A->>K: issue restricted credential
  K-->>A: signed JWT
@@ -34,10 +34,10 @@ sequenceDiagram
  W-->>C: WebSocket response
 ```
 
-Publiczne operacje pomijają Auth/Security zgodnie z polityką. Brak Egress = odpowiedź inline przez lokalny adapter. Jeśli zadanie ma być odłączone od kontekstu RPC, użyj trwałej kolejki; samo wywołanie bez await nie jest gwarancją wykonania. HTTP: odpowiedź inline albo 202 z jobId i endpoint statusu; nie można odesłać odpowiedzi na już zamknięte HTTP.
+Public operations skip Auth/Security according to policy. No Egress means an inline response through the local adapter. If a task must outlive the RPC context, use a durable queue; invoking without await does not guarantee execution. HTTP: inline response or 202 with jobId and a status endpoint; a response cannot be sent over an already closed HTTP connection.
 
 ## Delivery
 
-Best-effort: brak gwarancji resume. Reliable: kolejka, idempotencja, wynik zapisany przed ACK kolejki; Acknowledged: dodatkowy ACK klienta i ograniczona retencja wyników. Odpowiedzi duplikowane są deduplikowane po messageId/correlationId. Timeout klienta nie oznacza anulowania operacji. Retry z backoff, jitter i limitem; po przekroczeniu do DLQ albo jawny stan FAILED. Nie ponawiaj bez idempotency key operacji nieodwracalnych.
+Best-effort: no resume guarantee. Reliable: queue, idempotency and result persisted before queue ACK. Acknowledged: additional client ACK and bounded result retention. Duplicate responses are deduplicated by messageId/correlationId. A client timeout does not cancel the operation. Retry with backoff, jitter and a limit; after exhaustion, use a DLQ or explicit FAILED state. Do not retry irreversible operations without an idempotency key.
 
-Proponowane stany: RECEIVED → VALIDATED → AUTHORIZED (lub PUBLIC) → DISPATCHED/QUEUED → PROCESSING → COMPLETED → DELIVERED → ACKNOWLEDGED. FAILED/EXPIRED/CANCELLED zależnie od rzeczywistego stanu. Oddziel status wykonania od statusu doręczenia. Trwałe przejścia wykorzystują MessageStore tylko gdy wymagane przez politykę.
+Proposed states: RECEIVED → VALIDATED → AUTHORIZED (or PUBLIC) → DISPATCHED/QUEUED → PROCESSING → COMPLETED → DELIVERED → ACKNOWLEDGED. FAILED/EXPIRED/CANCELLED depend on actual status. Separate execution status from delivery status. Durable transitions use MessageStore only when required by policy.

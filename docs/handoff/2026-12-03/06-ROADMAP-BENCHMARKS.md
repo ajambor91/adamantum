@@ -1,63 +1,63 @@
-# 06. Roadmap, benchmarki i Definition of Done
+# 06. Roadmap, benchmarks and Definition of Done
 
-Kolejność poniżej rozszerza istniejący roadmap 0–6, nie zastępuje go mechanicznie. Szczegóły etapów uzgodnij z aktualnym kodem i zapisuj w `ROADMAP.md`, `docs/03-roadmap.md` oraz `IMPLEMENTATION_STATUS.md`. Każdy etap osobny, niewielki PR; nie rozpoczynaj etapów zależnych bez stabilnej podstawy.
+The order below extends the existing 0–6 roadmap rather than mechanically replacing it. Reconcile stage details with current code and record them in `ROADMAP.md`, `docs/03-roadmap.md` and `IMPLEMENTATION_STATUS.md`. Each stage is a separate small PR; do not start dependent stages without a stable foundation.
 
-| Kolejność | Zakres | Bramka |
+| Order | Scope | Gate |
 |---|---|---|
-| 0–1 | Istniejący TS/in-memory core | Potwierdź aktualne testy, nie implementuj od nowa |
-| 1a | Refactor źródeł i governance | Publiczne API i testy zachowane, review PR |
-| 1b | Benchmark baseline i stabilizacja spec v1 | Powtarzalny raport, conformance fixtures |
-| 2a | HTTP inline i lokalny Cloudflare Worker runtime | Ten sam handler, bez DO/Egress, lokalne testy |
-| 2b | Private RPC, binding map, D1 direct i Gateway | Ten sam handler direct/proxy, negatywne testy |
-| 3 | Auth, Security Core, test issuer, Redis fake/adapter | Token, ACL, replay/delegacja, fail closed |
-| 3a | OIDC i pierwszy zewnętrzny policy adapter | Jawna domena zaufania i mapping |
-| 4 | WSS owner/CM, registry, SDK, Egress | Izolacja, correlation, reconnect, hibernacja |
-| 5 | Queue, MessageStore, durable job/status, idempotencja, retry/DLQ | Crash tests i uczciwe guarantees |
-| 6 | Balancer, discovery, telemetry, generator manifestu | Limity, shardy, chaos/benchmark, rollback |
-| 7 | REST/OpenAPI i jeden connector Dapr/Moleculer | Integracja istniejącej aplikacji w obie strony |
-| 8 | Drugi runtime i conformance, później Java/C#/Python/PHP | Cross-language E2E i porównanie wydajności |
-| 9 | Agents System E2E i federacja hybrydowa | Dwa węzły, controlled remediation i audyt |
+| 0–1 | Existing TS/in-memory Core | Confirm current tests; do not rebuild |
+| 1a | Source refactor and governance | Preserve public API and tests, PR review |
+| 1b | Benchmark baseline and v1 specification stabilization | Reproducible report, conformance fixtures |
+| 2a | HTTP inline and local Cloudflare Worker runtime | Same handler, no DO/Egress, local tests |
+| 2b | Private RPC, binding map, D1 direct and Gateway | Same handler direct/proxy, negative tests |
+| 3 | Auth, Security Core, test issuer, Redis fake/adapter | Token, ACL, replay/delegation, fail-closed |
+| 3a | OIDC and first external policy adapter | Explicit trust domain and mapping |
+| 4 | WSS owner/CM, registry, SDK, Egress | Isolation, correlation, reconnect, hibernation |
+| 5 | Queue, MessageStore, durable job/status, idempotency, retry/DLQ | Crash tests and honest guarantees |
+| 6 | Balancer, discovery, telemetry, manifest generator | Limits, shards, chaos/benchmark, rollback |
+| 7 | REST/OpenAPI and one Dapr/Moleculer connector | Bidirectional integration with an existing application |
+| 8 | Second runtime and conformance, later Java/C#/Python/PHP | Cross-language E2E and performance comparison |
+| 9 | Agents System E2E and hybrid federation | Two nodes, controlled remediation and audit |
 
-Agent Kit v0 (Markdown, templates zgodne z API, schematy) może powstać po 1a niezależnie od późniejszych etapów, na oddzielnym branchu. CLI i rozbudowa kit iteracyjnie, dopiero gdy powtarzalne użycie daje wartość. Kolejność 3a, 7–9 pozostaje propozycją i może zależeć od pierwszego demonstratora. Nie buduj control plane/marketplace/enterprise przed dowodem wartości Core.
+Agent Kit v0 (Markdown, API-consistent templates, schemas) may follow 1a independently of later stages, on a separate branch. Develop CLI and kit iteratively only when repeated use provides value. The order of 3a and 7–9 remains a proposal and may depend on the first demonstration. Do not build a control plane/marketplace/enterprise offering before proving Core's value.
 
-## Benchmark runtime: baseline przed nowymi warstwami
+## Runtime benchmark: baseline before new layers
 
-Benchmarki nie są testami jednostkowymi ani arbitralnym celem marketingowym. Mierzą marginalny narzut, koszty, ograniczenia i wartość modularności. Zacznij po refactorze; nie publikuj wyników, których nie uzyskano. Jeśli baseline sprzed refaktoru możliwy bez zmiany kodu, zapisz go dla porównania.
+Benchmarks are not unit tests or arbitrary marketing targets. They measure marginal overhead, costs, limitations and the value of modularity. Start after refactoring; do not publish results that were not obtained. If a pre-refactor baseline is possible without code changes, preserve it for comparison.
 
-| ID | Wariant |
+| ID | Variant |
 |---|---|
-| B0 | Bezpośrednie wywołanie tej samej logiki domenowej z równoważną walidacją i kopiowaniem danych, jeśli porównujemy narzut frameworka |
+| B0 | Direct invocation of the same domain logic with equivalent validation and copying when comparing framework overhead |
 | B1 | In-memory Router/Service/Dispatcher, public inline |
-| B2 | B1 + direct database adapter; osobno fake i rzeczywista baza |
-| B3 | B2 + gateway RPC; ta sama operacja, baza i dane |
-| B4 | Chronione żądanie z Auth/Security, lokalna weryfikacja; baseline z równoważnym bezpieczeństwem |
-| B5 | Async/queue, Egress, trwałość; mierz end-to-end do wyniku, nie tylko czas enqueue |
-| B6 | Distributed: różne runtime, cloud/edge/on-prem i connector; osobne testy sieci |
+| B2 | B1 + direct database adapter; fake and real database measured separately |
+| B3 | B2 + gateway RPC; same operation, database and data |
+| B4 | Protected request with Auth/Security, local verification; baseline with equivalent security |
+| B5 | Async/queue, Egress, durability; measure end-to-end to the result, not just enqueue time |
+| B6 | Distributed: different runtimes, cloud/edge/on-prem and connector; separate network tests |
 
-B0–B2 można zmierzyć teraz tylko w zakresie istniejących mechanizmów. B3–B6 dopiero po implementacji. Dla B0 podaj osobno raw call i feature-equivalent baseline; nie porównuj braku security do pełnej autoryzacji jako czystego narzutu routingu.
+B0–B2 can be measured now only within existing mechanisms. B3–B6 require implementation first. For B0, report raw calls separately from a feature-equivalent baseline; do not compare no security against full authorization as pure routing overhead.
 
-### Metryki i metoda
+### Metrics and method
 
-- Throughput przy różnych poziomach współbieżności, p50/p95/p99 (p99.9 tylko gdy wystarczająca próbka), error/timeout rate, queue lag, CPU time, RSS/heap i alokacje, rozmiar danych/overhead serializacji, cold/warm startup.
-- Różne payloady w dozwolonych limitach; identyczna operacja, środowisko, zbiór danych i wymagane gwarancje. Warmup JIT, osobne cold start, kilka powtórzeń, mediana i rozrzut. Zapisuj sprzęt, OS, runtime/SDK, commit, config, command, timestamp i obciążenie tła. Nie mieszaj wydajności lokalnego fake z prawdziwym DB.
-- W sieci: opóźnienie i awarie, load shedding, backpressure, ograniczenia retry, timeout po side effect, recovery i piki kosztów. Przy trwałych mechanizmach fault injection przed/po commit, przed ACK, przed wysyłką.
-- Raport CSV/JSON surowych pomiarów i Markdown z metodą, ograniczeniami i wnioskami. Skrypty w `benchmarks/` lub obecnym layoutcie. CI uruchamia smoke/functional, regresja wydajności na kontrolowanym runnerze; nie blokuj merge losowym progiem na współdzielonym runnerze.
-- Porównania TS vs Java JVM/native, C# JIT/AOT, Python i PHP dopiero gdy profile rzeczywiście równoważne. Benchmark cold start nie jest dowodem lepszego throughput.
+- Throughput at different concurrency levels, p50/p95/p99 (p99.9 only with sufficient samples), error/timeout rate, queue lag, CPU time, RSS/heap and allocations, data size/serialization overhead, cold/warm startup.
+- Different payloads within allowed limits; identical operation, environment, dataset and required guarantees. JIT warmup, separate cold starts, several repeats, median and spread. Record hardware, OS, runtime/SDK, commit, config, command, timestamp and background load. Do not mix local fake performance with real DB performance.
+- Network: latency and failures, load shedding, backpressure, retry bounds, timeout after side effects, recovery and cost spikes. For durable mechanisms, inject faults before/after commit, before ACK and before sending.
+- Raw measurements in CSV/JSON and Markdown with method, limitations and conclusions. Scripts in `benchmarks/` or the existing layout. CI runs smoke/functional checks; performance regression runs on a controlled runner. Do not block merges with a random threshold on a shared runner.
+- Compare TS with Java JVM/native, C# JIT/AOT, Python and PHP only when profiles are truly equivalent. Cold start performance does not prove better throughput.
 
-### Ekonomia
+### Economics
 
-Hipoteza: niezależne skalowanie i aktywacja na żądanie mogą obniżyć koszty, szczególnie przy nierównym obciążeniu komponentów. Dodatkowe RPC, kolejki, storage, egress, crypto, rejestry i monitoring mogą koszt zwiększyć. Mierz koszt na milion zakończonych operacji, nie milion requestów wejściowych. Uwzględnij koszty stałe, opłaty platformy i brokera, DO czas aktywności, DB/Redis, transfer, retry oraz pracę operacyjną. Cenniki weryfikuj na datę pomiaru u dostawcy. Nie traktuj wcześniejszych szacunków Cloudflare jako bieżących cen ani benchmarku. Cost-aware placement dopiero na podstawie danych; respektuj SLA, affinity, data sovereignty i dozwolone regiony.
+Hypothesis: independent scaling and on-demand activation may reduce costs, especially with uneven component load. Additional RPC, queues, storage, egress, crypto, registries and monitoring may increase costs. Measure cost per million completed operations, not per million incoming requests. Include fixed costs, platform and broker fees, DO active time, DB/Redis, transfer, retries and operational work. Verify provider prices as of measurement time. Do not treat earlier Cloudflare estimates as current prices or benchmarks. Cost-aware placement requires data; respect SLA, affinity, data sovereignty and allowed regions.
 
-## Demonstratory wartości
+## Value demonstrations
 
-1. Jeden kod handlera uruchomiony in-memory i w Cloudflare HTTP, potem WSS i D1 direct/proxy.
-2. Aplikacja z istniejącym REST/Dapr/Moleculer i nowym komponentem Adamantum; migracja operacji bez zmiany konsumenta.
-3. Ta sama usługa w dwóch obsługiwanych runtime z testami cross-language.
-4. Agents System: deterministyczny alert → task → PR → review/test → staging → zatwierdzenie → pomiar skutku. Nie wymaga globalnej skali.
+1. One handler implementation running in-memory and in Cloudflare HTTP, then WSS and D1 direct/proxy.
+2. An application with existing REST/Dapr/Moleculer and a new Adamantum component; migrate an operation without changing its consumer.
+3. The same service in two supported runtimes with cross-language tests.
+4. Agents System: deterministic alert → task → PR → review/test → staging → approval → outcome measurement. No global scale required.
 
-## Wspólna Definition of Done
+## Shared Definition of Done
 
-- Build/lint/strict typecheck, unit/integration i testy negatywne właściwe dla etapu, działający przykład, brak platformowych importów w Core i niejawnych zależności.
-- API/manifest/spec/ADR/acceptance aktualne; nowy mechanizm ma przykład i rzeczywistą implementację lub jawnie oznaczony placeholder. Nie osłabiaj walidacji ani testów.
-- Security review, scan sekretów, żadnych publicznych wewnętrznych endpointów, brak deploymentu/publikacji bez zgody.
-- Raport faktycznie wykonanych poleceń, wyników, blockerów, SHA, branch i dokładnego następnego kroku. PR do review, bez automatycznego merge.
+- Build/lint/strict typecheck, unit/integration and stage-appropriate negative tests, working example, no platform imports in Core or implicit dependencies.
+- API/manifest/spec/ADR/acceptance up to date; each new mechanism has an example and actual implementation or an explicitly marked placeholder. Do not weaken validation or tests.
+- Security review, secret scan, no public internal endpoints, no deployment/publication without permission.
+- Report commands actually executed, results, blockers, SHA, branch and exact next step. PR for review, without automatic merge.

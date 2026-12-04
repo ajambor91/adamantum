@@ -1,33 +1,33 @@
-# Adamantum — przekazanie projektu agentowi
+# Adamantum — project handoff to an agent
 
-Data: 2026-12-03. Repozytorium: https://github.com/ajambor91/adamantum
+Date: 2026-12-03. Repository: https://github.com/ajambor91/adamantum
 
-## Zadanie nadrzędne
+## Primary task
 
-Kontynuuj istniejący framework, nie twórz go od nowa. Zachowaj jego architekturę message-driven, edge-native, klasy abstrakcyjne, wymienność strategii, separację Auth/Security, opcjonalne Gatewaye i minimalny profil. Nowe pomysły rozszerzają architekturę, nie zastępują jej.
+Continue the existing framework; do not rebuild it. Preserve its message-driven, edge-native architecture, abstract classes, interchangeable strategies, Auth/Security separation, optional Gateways and minimal profile. New ideas extend the architecture rather than replace it.
 
-**Najpierw uporządkuj repo i kod źródłowy, potem wykonaj baseline benchmarków. Nie implementuj całego backlogu jednocześnie.**
+**Organize the repository and source code first, then establish benchmark baselines. Do not implement the whole backlog at once.**
 
-## Kolejność lektury
+## Reading order
 
-1. Ten plik i `01-RESUME-AND-REFACTOR.md` — obowiązkowa pierwsza sesja.
-2. `02-ARCHITECTURE-CONNECTIONS.md` — decyzja dotycząca HTTP/WSS i niezmienniki architektury.
-3. `03-INTEROPERABILITY-SECURITY.md` — przyszłe connectory, identity, strategie.
-4. `04-POLYGLOT-AGENT-KIT.md` — specyfikacja wielojęzykowa i narzędzia dla agentów.
-5. `05-AGENTS-SYSTEM-MESH.md` — wizja integracji z Agents System, późniejszy etap.
-6. `06-ROADMAP-BENCHMARKS.md` — priorytety, testy, pomiary, kryteria akceptacji.
-7. `07-DECISIONS-AND-GUARDRAILS.md` — rejestr decyzji i granice autonomii.
+1. This file and `01-RESUME-AND-REFACTOR.md` — mandatory first session.
+2. `02-ARCHITECTURE-CONNECTIONS.md` — HTTP/WSS decision and architectural invariants.
+3. `03-INTEROPERABILITY-SECURITY.md` — future connectors, identity and strategies.
+4. `04-POLYGLOT-AGENT-KIT.md` — multilanguage specification and agent tooling.
+5. `05-AGENTS-SYSTEM-MESH.md` — Agents System integration vision for a later stage.
+6. `06-ROADMAP-BENCHMARKS.md` — priorities, tests, measurements and acceptance criteria.
+7. `07-DECISIONS-AND-GUARDRAILS.md` — decision log and autonomy boundaries.
 
-Czytaj również istniejące `AGENTS.md`, `README.md`, `docs/01-architecture.md`, `docs/03-roadmap.md`, `docs/04-decisions.md`, `docs/06-implementation.md`, specyfikacje modułów i dokumenty governance, jeśli są dostępne w Twojej gałęzi.
+Also read existing `AGENTS.md`, `README.md`, `docs/01-architecture.md`, `docs/03-roadmap.md`, `docs/04-decisions.md`, `docs/06-implementation.md`, module specifications and governance documents available on your branch.
 
-## Status i hierarchia instrukcji
+## Status and instruction hierarchy
 
-- Implementacja etapów 0–1 jest już w repo. Pozostałe mechanizmy to roadmapa, nie gotowy kod.
-- Materiał jest handoffem, a nie automatycznym nadpisaniem istniejących plików. Zachowaj go np. w `docs/handoff/2026-12-03/`; dopisz odnośnik w `AGENTS.md`, zaktualizuj właściwe ADR i roadmapę na osobnej gałęzi.
-- Najnowsza decyzja autora: zachować Connection Manager, HTTP/WSS jako adaptery, opcjonalny Egress i brak obowiązkowego dodatkowego Gatewaya sieciowego.
-- Szczegółowe nazwy nowych klas i układy folderów są robocze. Zachowaj aktualne API i nazewnictwo, jeśli to możliwe. Jeżeli istniejące kontrakty kolidują z nowym pomysłem, udokumentuj konflikt i zaproponuj najmniejszą zmianę.
-- Nie rozszerzaj zakresu pierwszego PR o nowe funkcje. Wszystkie późniejsze etapy są propozycją kolejności, a nie zgodą na wdrożenie do produkcji.
+- Stages 0–1 are already implemented in the repository. Other mechanisms are roadmap items, not working code.
+- This material is a handoff, not an automatic replacement of existing files. Preserve it, for example in `docs/handoff/2026-12-03/`; add a link in `AGENTS.md` and update relevant ADRs and the roadmap on a separate branch.
+- The owner's latest decision: retain Connection Manager, HTTP/WSS as adapters, optional Egress and no mandatory additional network Gateway.
+- Specific new class names and directory layouts are provisional. Preserve the current API and naming where possible. If existing contracts conflict with a new idea, document the conflict and propose the smallest change.
+- Do not expand the first PR with new features. All later stages describe a proposed sequence, not authorization for production deployment.
 
-## Pierwsze polecenie do agenta
+## First instruction to the agent
 
-> Przeczytaj ten handoff oraz istniejącą dokumentację. Sprawdź stan lokalnego Gita i remote, wznowienie PR governance oraz aktualny kod. Wykonaj refaktoryzację plików index.ts zgodnie z 01-RESUME-AND-REFACTOR.md, bez zmian zachowania, z testami i aktualizacją statusu. Pracuj na właściwej gałęzi, commituj i pushuj zgodnie z zasadami repo, przygotuj PR bez automatycznego merge. Nie rozpoczynaj implementacji HTTP, Cloudflare ani nowych mechanizmów przed ukończeniem tego zadania. Zapisz następny krok i stan pracy tak, aby inny agent mógł ją wznowić po wyczerpaniu limitu tokenów.
+> Read this handoff and existing documentation. Check local Git and remote status, resume governance PR work and inspect current code. Refactor index.ts files according to 01-RESUME-AND-REFACTOR.md without behavior changes, with tests and a status update. Use the appropriate branch, commit and push according to repository rules, and prepare a PR without automatic merge. Do not begin HTTP, Cloudflare or new mechanisms before completing this task. Record the next step and work state so another agent can resume after the token limit is reached.

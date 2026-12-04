@@ -1,10 +1,10 @@
-# 02. Connection Manager, protokoły i zachowanie architektury
+# 02. Connection Manager, protocols and architecture preservation
 
-## Decyzja kierunkowa (zaakceptowana przez autora)
+## Directional decision (accepted by the owner)
 
-Nie tworzymy obowiązkowego osobnego Network Gateway/API Gateway tylko z powodu HTTP. Zachowujemy istniejący Connection Manager (CM), Ingress Router, Balancer i opcjonalny Egress Router. CM jest logiczną warstwą obsługi klientów z wymiennymi adapterami protokołów; nie musi być pojedynczą jednostką deploymentu ani uczestnikiem każdego żądania. HTTP ma lekką ścieżkę bez stanowego właściciela WebSocket i bez rejestru trwałych połączeń. Jeżeli platforma wymaga osobnego entrypointu, to decyzja runtime/deployment, nie zmiana modelu Core.
+Do not create a mandatory separate Network Gateway/API Gateway merely to support HTTP. Retain the existing Connection Manager (CM), Ingress Router, Balancer and optional Egress Router. CM is a logical client handling layer with replaceable protocol adapters; it need not be a single deployment unit or participate in every request. HTTP has a lightweight path without a stateful WebSocket owner or persistent connection registry. If a platform requires a separate entrypoint, that is a runtime/deployment decision, not a Core model change.
 
-## Pełny profil
+## Full profile
 
 ```mermaid
 flowchart TD
@@ -30,35 +30,35 @@ flowchart TD
   S -. inline result .-> IR
 ```
 
-Logiczne strzałki nie oznaczają obowiązku osobnych procesów. Gateway infrastrukturalny odpowiada bezpośrednio wywołującemu. Minimalny profil nadal `client → router → service → local adapter → inline response`; bez Auth/Security dla jawnie publicznych operacji, bez kolejki, bez balancera, DO, osobnego Egress ani gatewaya. Publiczna operacja nadal wymaga walidacji i polityki dopuszczonych callerów.
+Logical arrows do not require separate processes. An infrastructure Gateway responds directly to its caller. The minimal profile remains `client → router → service → local adapter → inline response`; no Auth/Security for explicitly public operations, no queue, balancer, DO, separate Egress or gateway. A public operation still requires validation and an allowed-caller policy.
 
-## Granice odpowiedzialności
+## Responsibility boundaries
 
-| Element | Odpowiedzialność | Nie robi |
+| Element | Responsibility | Does not handle |
 |---|---|---|
-| Protocol/Ingress Adapter | Parsowanie HTTP/WS/gRPC, mapowanie do koperty, limity protokołu, mapowanie błędów i odpowiedzi | Autoryzacji biznesowej, wyboru dowolnego bindingu |
-| Connection Manager | Cykl życia połączeń stanowych, zaufany context, identyfikacja właściciela, dostarczenie do transportu klienta | Logiki biznesowej, wyboru routingu operacji, zarządzania wszystkimi stanami aplikacji |
-| Ingress Router | Walidacja, registry, polityka, powiązanie kontekstu, Auth, dispatch | Trzymania uchwytów socketów w core |
-| Balancer | Wybór dozwolonego celu | Omijania ACL, gwarancji skalowania platformy |
-| Egress Router | Opcjonalne adresowanie wyniku, weryfikacja odpowiedzi i correlation, lookup właściciela połączenia | Samodzielnego otwierania dowolnego połączenia HTTP klienta |
-| Response Delivery Strategy | Dostarczenie wyniku przez zaufany reply context | Zmian uprawnień, arbitralnego callback URL |
-| Service | Walidowany kontrakt domenowy, efekt biznesowy, result/error | Znajomości HTTP/WS/Egress/brokera |
+| Protocol/Ingress Adapter | HTTP/WS/gRPC parsing, envelope mapping, protocol limits, error and response mapping | Business authorization, arbitrary binding selection |
+| Connection Manager | Stateful connection lifecycle, trusted context, owner identification, client transport delivery | Business logic, operation routing decisions, all application state |
+| Ingress Router | Validation, registry, policy, context binding, Auth, dispatch | Socket handles in Core |
+| Balancer | Allowed target selection | ACL bypass, platform scaling guarantees |
+| Egress Router | Optional result addressing, response/correlation verification, connection owner lookup | Arbitrarily opening a client HTTP connection |
+| Response Delivery Strategy | Result delivery through a trusted reply context | Permission changes, arbitrary callback URLs |
+| Service | Validated domain contract, business effect, result/error | HTTP/WS/Egress/broker details |
 
-Nazwy robocze: `AbstractConnectionManager`, `GenericConnectionManager`, `ConnectionContext`, `ConnectionRegistry`, `ProtocolAdapter`, `ResponseDeliveryStrategy`. Core może zawierać tylko platform-neutral kontrakty; typy Request/Response/WebSocket/DO w runtime adapterach. Nie modeluj uchwytu połączenia jako serializowanego pola koperty; używaj nieprzewidywalnego, scoped identyfikatora lub zaufanego lokalnego context. Nie dodawaj abstrakcji, która nie ma jeszcze realnego przypadku użycia.
+Provisional names: `AbstractConnectionManager`, `GenericConnectionManager`, `ConnectionContext`, `ConnectionRegistry`, `ProtocolAdapter`, `ResponseDeliveryStrategy`. Core may contain platform-neutral contracts only; Request/Response/WebSocket/DO types belong in runtime adapters. Do not model a connection handle as a serialized envelope field; use an unpredictable scoped identifier or trusted local context. Do not add abstractions without a real use case.
 
-## Ścieżki protokołów
+## Protocol paths
 
-**HTTP inline (pierwszy przyrost):** klient → HTTP adapter (zwykły handler/Worker) → istniejący dispatcher/router → transport request → service → RESPONSE/ERROR → ten sam handler → HTTP response. Bez trwałego CM registry/DO, bez Egress. Nie zakładaj, że osobny Worker może przejąć obiekt Response lub pierwotne połączenie. Egress może logicznie przekazać wynik do request owner, ale wymaga mechanizmu rendezvous, deadline i cleanup; nie implementować w MVP. HTTP keep-alive/HTTP2 zarządza runtime, nie Core.
+**HTTP inline (first increment):** client → HTTP adapter (ordinary handler/Worker) → existing dispatcher/router → request transport → service → RESPONSE/ERROR → same handler → HTTP response. No durable CM registry/DO or Egress. Do not assume a separate Worker can take ownership of the Response object or original connection. Egress may logically pass a result to the request owner, but this requires rendezvous, deadline and cleanup; do not implement it in the MVP. Runtime, not Core, manages HTTP keep-alive/HTTP2.
 
-**WSS (później):** klient ↔ CM/owner → Ingress → service → opcjonalny Egress → CM/owner → klient. Na Cloudflare owner w Durable Object; zwykły Worker obsługuje wejście/upgrade i kieruje do właściwego DO. Registry wiąże tenant, principal/session, connectionId, epoch, owner i TTL. Hibernacja/reconnect nie gwarantują przeżycia lokalnego RAM; testy izolacji i odtwarzania metadanych. Egress dostarcza tylko do dozwolonego ownera; stary epoch nie może odebrać odpowiedzi nowszego połączenia. Bez osobnego Egress odpowiedź może wracać lokalnie do CM.
+**WSS (later):** client ↔ CM/owner → Ingress → service → optional Egress → CM/owner → client. On Cloudflare the owner is a Durable Object; an ordinary Worker handles ingress/upgrade and routes to the appropriate DO. The registry binds tenant, principal/session, connectionId, epoch, owner and TTL. Hibernation/reconnect do not guarantee local RAM survival; test isolation and metadata reconstruction. Egress delivers only to an allowed owner; an old epoch cannot receive a newer connection's response. Without separate Egress, a response may return locally to CM.
 
-**HTTP async (etap persistence):** 202 Accepted + job ID/status URI dopiero po trwałym przyjęciu, następnie autoryzowany polling; później SSE, WebSocket lub webhook. 202 nie jest sukcesem biznesowym. Webhook tylko z zatwierdzonymi celami i zabezpieczeniami SSRF, podpisem, deadline, retry/dedupe; nie URL podany dowolnie w payloadzie.
+**HTTP async (persistence stage):** 202 Accepted + job ID/status URI only after durable acceptance, followed by authorized polling; later SSE, WebSocket or webhook. 202 is not business success. Webhooks require approved targets, SSRF protections, signatures, deadline and retry/dedupe; never an arbitrary URL supplied in payload.
 
-**gRPC/SSE/queue:** opcjonalne integracje w późniejszych etapach. Nie implementuj teraz. SSE jest jednokierunkowym strumieniem odpowiedzi, zwykle oddzielny request; nie udaje WSS. Fire-and-forget oznacza brak wyniku dla klienta, nie gwarantowane wykonanie.
+**gRPC/SSE/queue:** optional later integrations. Do not implement now. SSE is a one-way response stream, usually a separate request; it does not emulate WSS. Fire-and-forget means no result for the client, not guaranteed execution.
 
-## Strategie i polityka
+## Strategies and policy
 
-Rozdziel ingress protocol, wewnętrzny transport, execution policy i response delivery. Konfiguracja operacji dopuszcza określone sposoby wykonania/odpowiedzi, a zaufany ingress wybiera rzeczywisty reply context zgodny z możliwościami. Nie duplikuj polityk już istniejących (`delivery`, `response`, `transport` itd.); najpierw sprawdź typy. Poniższe to pseudokonfiguracja, nie istniejący parser:
+Separate ingress protocol, internal transport, execution policy and response delivery. Operation configuration permits particular execution/response modes, and trusted ingress selects an actual reply context consistent with capabilities. Do not duplicate existing policies (`delivery`, `response`, `transport`, etc.); inspect types first. The following is pseudoconfiguration, not an existing parser:
 
 ```yaml
 operations:
@@ -72,16 +72,16 @@ operations:
     execution: durable-async
 ```
 
-Brak wymaganych capabilities = błąd konfiguracji lub odmowa. Client nie może podmienić source/replyTo/binding/identity/policy. Kontekst odpowiedzi ograniczony do klienta/tenant, operacji, correlation i deadline. Nie podpisuj zmiennej warstwy transit jako niezmiennej; szczegóły canonicalizacji w etapie security.
+Missing required capabilities cause a configuration error or denial. A client cannot replace source/replyTo/binding/identity/policy. Reply context is restricted to client/tenant, operation, correlation and deadline. Do not sign mutable transit as immutable data; canonicalization details belong to the security stage.
 
 ## Cloudflare
 
-Zwykły Worker: HTTP ingress, stateless router/service, prywatne service bindings. DO: ownership trwałych WebSocketów i stan/affinity wtedy, gdy wymagane. Nie używaj DO do każdego HTTP. Balancer wybiera logiczny shard/DO lub dozwolony zewnętrzny runtime; instancje zwykłych Workerów skaluje platforma. Nie wymuszaj osobnego deploymentu na każdą klasę. Testy lokalne Wrangler/Miniflare, bez tworzenia zasobów zdalnych. Szczegóły API zweryfikuj w oficjalnej dokumentacji dla przypiętej wersji narzędzi.
+Ordinary Worker: HTTP ingress, stateless router/service, private service bindings. DO: persistent WebSocket ownership and state/affinity when required. Do not use a DO for every HTTP request. Balancer selects a logical shard/DO or allowed external runtime; the platform scales ordinary Worker instances. Do not require a separate deployment per class. Test locally with Wrangler/Miniflare without creating remote resources. Verify API details in official documentation for pinned tool versions.
 
-## Kryteria akceptacyjne
+## Acceptance criteria
 
-- Ten sam handler biznesowy działa w in-memory i HTTP bez zmiany kodu; później również WSS.
-- HTTP inline nie wymaga registry, DO, Egress ani queue. Błąd/deadline mapowany deterministycznie; timeout nie oznacza rollback.
-- Testy współbieżności, nieznany route/method, niepoprawne Content-Type/JSON, limit rozmiaru przed kosztownym parse, błędy schema, wygasły request, próby spoofingu i nieautoryzowany caller; CORS/CSRF i rate limits zależnie od ekspozycji i sposobu uwierzytelnienia.
-- WSS: dwaj klienci/tenant, równoległe requesty, korelacja, stary epoch, zamknięte połączenie, hibernacja, brak wycieku odpowiedzi, backpressure i limity; nie obiecuj doręczenia do offline bez MessageStore.
-- Bezpieczeństwo: publiczny profil tylko jawnie publiczne operacje; brak mechanizmu wymaganego przez policy nie może osłabiać zabezpieczeń. Nie implementuj atrap tokenów w HTTP etapu 2.
+- The same business handler works in-memory and over HTTP without code changes; later WSS too.
+- HTTP inline requires no registry, DO, Egress or queue. Errors/deadlines map deterministically; timeout does not imply rollback.
+- Test concurrency, unknown routes/methods, invalid Content-Type/JSON, size limits before expensive parsing, schema errors, expired requests, spoofing attempts and unauthorized callers; CORS/CSRF and rate limits according to exposure and authentication method.
+- WSS: two clients/tenants, parallel requests, correlation, old epoch, closed connection, hibernation, no response leaks, backpressure and limits; promise no offline delivery without MessageStore.
+- Security: the public profile permits explicitly public operations only; a missing policy-required mechanism must not weaken protection. Do not implement fake tokens in stage 2 HTTP.

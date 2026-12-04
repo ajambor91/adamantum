@@ -1,26 +1,26 @@
-# Specyfikacja niezależna od języka
+# Language-independent specification
 
-Adamantum docelowo definiuje kontrakty umożliwiające współpracę komponentów różnych runtime, regionów i infrastruktur. TypeScript jest pierwszą implementacją referencyjną, a nie definicją standardu. Obecny podzbiór v1 jest prototypem; brak jeszcze pełnej, wersjonowanej specyfikacji interoperacyjności i certyfikowanej zgodności między językami.
+Adamantum aims to define contracts allowing components to interoperate across runtimes, regions and infrastructure. TypeScript is the first reference implementation, not the definition of the standard. The current v1 subset is a prototype; a complete versioned interoperability specification and certified cross-language conformance do not yet exist.
 
-## Źródła kontraktów i plan katalogu
+## Contract sources and directory plan
 
-Nie kopiujemy istniejących opisów. Do czasu wydzielenia stabilnych kontraktów następujące dokumenty są źródłami projektu:
+We do not copy existing descriptions. Until stable contracts are extracted, these documents are the design sources:
 
-| Obszar | Istniejące źródło | Docelowy artefakt zgodności |
+| Area | Existing source | Target conformance artifact |
 |---|---|---|
-| Message Protocol i adresy | [protocol](../core/protocol/README.md), [ADR-003](../docs/04-decisions.md) | Wersjonowany kontrakt i schematy wiadomości niezależne od typów TS |
-| Bezpieczeństwo | [security](../core/security/README.md) | Profile tokenów, canonicalization, podpisy i kryptograficzne wektory testowe |
-| Cykl życia | [messaging](../core/messaging/README.md) | Maszyna stanów i semantyka błędów/ACK/retry |
-| Konfiguracja | [config](../core/config/README.md) | Walidowany manifest i reguły zależności |
-| Capabilities | [transport](../core/transport/README.md), [persistence](../core/persistence/README.md) | Wspólne wymagania i testy zgodności adapterów |
-| Zgodność implementacji | [test matrix](../tests/acceptance.md) | Wspólne fixture’y wejść, wyników i odrzuceń dla każdego runtime |
+| Message Protocol and addresses | [protocol](../core/protocol/README.md), [ADR-003](../docs/04-decisions.md) | Versioned contract and message schemas independent of TS types |
+| Security | [security](../core/security/README.md) | Token profiles, canonicalization, signatures and cryptographic test vectors |
+| Lifecycle | [messaging](../core/messaging/README.md) | State machine and error/ACK/retry semantics |
+| Configuration | [config](../core/config/README.md) | Validated manifest and dependency rules |
+| Capabilities | [transport](../core/transport/README.md), [persistence](../core/persistence/README.md) | Shared requirements and adapter conformance tests |
+| Implementation conformance | [test matrix](../tests/acceptance.md) | Shared input, result and rejection fixtures for each runtime |
 
-Powstał [schemat publicznego JSON v1](protocol/v1/README.md) i [wektory zgodności](conformance/v1/README.md), sprawdzane niezależnie przez Ajv i codec Core. Wektory kryptograficzne nie zostały jeszcze utworzone. W szczególności walidacja JSON w etapie 1 nie jest standardem kanonikalizacji ani podpisu. Przed kolejnymi implementacjami trzeba ustalić reprezentację liczb/czasu, kodowanie, wersjonowanie, scope podpisów i semantykę błędów, a następnie utrwalić je w fixture’ach niezależnych od TS.
+A [public JSON v1 schema](protocol/v1/README.md) and [conformance vectors](conformance/v1/README.md) have been created and are checked independently by Ajv and the Core codec. Cryptographic vectors have not yet been created. Stage 1 JSON validation is not a canonicalization or signature standard. Before further implementations, settle number/time representation, encoding, versioning, signature scope and error semantics, then capture them in TS-independent fixtures.
 
-## Kierunek architektury
+## Architectural direction
 
-Planowane runtime: TypeScript, Java/Quarkus/GraalVM, Python i C#/.NET/Native AOT. Potencjalne adaptery obejmują Kafka, RabbitMQ, NATS, Redis Streams i Cloudflare Queues; HTTP, gRPC, WebSocket, Cloudflare RPC i InProcess; PostgreSQL, MariaDB, MongoDB, Redis, D1 i SQLite. Platformy obejmują Cloudflare, Kubernetes, Docker, Proxmox i infrastrukturę on-premise.
+Planned runtimes: TypeScript, Java/Quarkus/GraalVM, Python and C#/.NET/Native AOT. Potential adapters include Kafka, RabbitMQ, NATS, Redis Streams and Cloudflare Queues; HTTP, gRPC, WebSocket, Cloudflare RPC and InProcess; PostgreSQL, MariaDB, MongoDB, Redis, D1 and SQLite. Platforms include Cloudflare, Kubernetes, Docker, Proxmox and on-premise infrastructure.
 
-To kierunek rozwoju, nie deklaracja obsługi tych technologii. Nie implementujemy dodatkowych języków ani kompletnej listy adapterów w obecnym zadaniu. Minimalna aplikacja nadal nie wymaga brokera, Auth, Redis, Gateway ani klastra. Moduły, adaptery, autoryzację i ścieżki danych wybiera zaufana konfiguracja; wiadomość klienta nie może osłabić tej polityki. Publiczne API zachowuje idiomatyczne dziedziczenie w danym języku, a kontrakty transportu i infrastruktury pozostają komponowane.
+This is a development direction, not a claim of support for these technologies. This task does not implement additional languages or the complete adapter list. The minimal application still needs no broker, Auth, Redis, Gateway or cluster. Trusted configuration selects modules, adapters, authorization and data paths; client messages cannot weaken this policy. The public API retains idiomatic inheritance in each language, while transport and infrastructure contracts use composition.
 
-Aktualizacja API 0.2: infrastruktura jest przekazywana jako trzeci argument handlera przez nazwane zależności operacji; context.database i dataAccess/database usunięto. [Migracja i scope](../core/dependencies/README.md). Envelope v1 zachowany.
+API 0.2 update: infrastructure is supplied through named operation dependencies as the handler's third argument; context.database and dataAccess/database are removed. [Migration and scope](../core/dependencies/README.md). Envelope v1 is preserved.

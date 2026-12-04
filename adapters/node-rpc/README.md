@@ -1,9 +1,9 @@
-# Node HTTP RPC — profil lokalny
+# Node HTTP RPC — local profile
 
-HttpRpcServer uruchamia dedykowany receiver na 127.0.0.1 i losowym porcie, POST /adamantum/dispatch. HttpRpcTransport posiada statyczną mapę binding→URL, odrzuca zewnętrzne hosty, credentials/query/fragment i przekierowania. Limity bytes/UTF-8/deadline/pending oraz walidacja response/correlation są obowiązkowe. Bez automatycznego retry. Stop zamyka połączenia.
+HttpRpcServer starts a dedicated receiver on 127.0.0.1 and a random port, POST /adamantum/dispatch. HttpRpcTransport holds a static binding→URL map and rejects external hosts, credentials/query/fragment and redirects. Byte/UTF-8/deadline/pending limits and response/correlation validation are mandatory. No automatic retry. Stopping closes connections.
 
-To profil demonstracyjny lokalny, nie produkcyjne uwierzytelnienie: każdy proces lokalny może dotrzeć do loopback. Tożsamość w dispatcherze wynika ze stałej konfiguracji odbiorcy, nigdy z source lub nagłówka callera. Nie uruchamiać między hostami bez osobnego profilu TLS i authenticated peers. Nie ma listenera publicznego.
+This is a local demonstration profile, not production authentication: any local process can reach loopback. Dispatcher identity comes from fixed receiver configuration, never source or a caller header. Do not use it between hosts without a separate TLS and authenticated-peer profile. There is no public listener.
 
-HTTP 200 oznacza poprawny transport koperty RESPONSE lub biznesowego ERROR. Błędy parsowania/rozmiaru/media/path/method dają odpowiednio 400/413/415/404/405 ze stałym komunikatem. Timeout nie oznacza rollback i nie uruchamia replay. Testy tworzą dwa prawdziwe listenery dla tych samych klas A/B co InMemory; core nie importuje Node.
+HTTP 200 means successful transport of a RESPONSE or business ERROR envelope. Parsing/size/media/path/method failures return 400/413/415/404/405 respectively, with a fixed message. A timeout does not mean rollback or trigger replay. Tests create two real listeners for the same A/B classes as InMemory; Core does not import Node.
 
-Źródło API: https://nodejs.org/api/http.html . Uruchomienie lokalne: npm run test:e2e; sandbox musi umożliwiać listen na loopback.
+API source: https://nodejs.org/api/http.html . Run locally: npm run test:e2e; the sandbox must allow listening on loopback.

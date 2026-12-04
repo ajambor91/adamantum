@@ -1,30 +1,30 @@
-# 04. Wielojęzykowość i Adamantum Agent Kit
+# 04. Multiple languages and Adamantum Agent Kit
 
-## Jedna specyfikacja, wiele implementacji
+## One specification, many implementations
 
-TypeScript jest pierwszą referencją, nie definicją protokołu. Utrzymaj istniejące workspaces; nie przenoś teraz całego repo do nowego layoutu. `specification/` jest miejscem normatywnych kontraktów niezależnych od języka; istniejące dokumenty linkuj zamiast duplikować. Zmiany spec wymagają ADR, wersjonowania i testów zgodności.
+TypeScript is the first reference, not the protocol definition. Keep existing workspaces; do not move the whole repository to a new layout now. `specification/` holds language-independent normative contracts; link existing documents instead of duplicating them. Specification changes require ADRs, versioning and conformance tests.
 
-| Runtime docelowy | Profil |
+| Target runtime | Profile |
 |---|---|
-| TypeScript / Node / Cloudflare Workers | Referencja, HTTP/WSS, edge i lokalny runtime |
-| Java / Quarkus / GraalVM | JVM i native po pomiarach, enterprise |
-| C# / .NET / Native AOT | Enterprise, .NET bridge, test ograniczeń AOT |
-| Python / asyncio | AI i data processing, zależności platformowe w adapterach |
-| PHP / CLI / PHP-FPM / FrankenPHP | Najpierw client SDK, integracje Symfony/Laravel/CMS, potem worker runtime |
+| TypeScript / Node / Cloudflare Workers | Reference, HTTP/WSS, edge and local runtime |
+| Java / Quarkus / GraalVM | JVM and native after measurements, enterprise |
+| C# / .NET / Native AOT | Enterprise, .NET bridge, test AOT limitations |
+| Python / asyncio | AI and data processing, platform dependencies in adapters |
+| PHP / CLI / PHP-FPM / FrankenPHP | Client SDK first, Symfony/Laravel/CMS integrations, then worker runtime |
 
-Nie zakładaj, że PHP-FPM obsłuży trwałego workera lub socket w taki sam sposób jak PHP CLI/FrankenPHP. Izoluj stan requestów w długowiecznych procesach. Każdy język może korzystać z idiomatycznego DI, dekoratorów/atrybutów/annotations, ale nie zmienia semantyki kontraktów. Wspólny format JSON v1; binary codec/MessagePack opcjonalnie po conformance.
+Do not assume PHP-FPM handles persistent workers or sockets like PHP CLI/FrankenPHP. Isolate request state in long-lived processes. Each language may use idiomatic DI, decorators/attributes/annotations without changing contract semantics. Shared JSON v1 format; optional binary codec/MessagePack after conformance.
 
-Normatywna spec: typy wiadomości i wersje, identyfikatory i adresowanie, Unicode i liczby JSON, limity, routing/correlation/error, timeout/deadline/hop, konfiguracja i capabilities, security claims/canonical bytes/digest/signatures, kompatybilność. Obecny v1 ma REQUEST/RESPONSE/ERROR i public inline; EVENT/ACK/CONTROL/CANCEL i trwałość to osobne przyrosty. Ustal bezpieczne reprezentacje liczb między JS/PHP/Java i reject niejednoznacznego wejścia. RFC 8785 lub inny wybrany standard canonicalizacji musi mieć test vectors; zwykły JSON stringify nie jest podpisywaniem kanonicznym.
+Normative specification: message types and versions, identifiers and addressing, Unicode and JSON numbers, limits, routing/correlation/errors, timeout/deadline/hops, configuration and capabilities, security claims/canonical bytes/digests/signatures, compatibility. Current v1 supports REQUEST/RESPONSE/ERROR and public inline; EVENT/ACK/CONTROL/CANCEL and durability are separate increments. Establish safe number representations across JS/PHP/Java and reject ambiguous input. RFC 8785 or another selected canonicalization standard requires test vectors; ordinary JSON stringify is not canonical signing.
 
-Conformance suite: golden envelopes, valid/invalid fixtures, expected errors, limits, same canonical digest/signature test keys, mapping wersji i cross-language request/response. Tylko implementacja przechodząca odpowiednie testy może deklarować profil capabilities. Nie deklaruj pełnej zgodności, gdy SDK jest wyłącznie klientem.
+Conformance suite: golden envelopes, valid/invalid fixtures, expected errors, limits, identical canonical digest/signature test keys, version mapping and cross-language request/response. Only an implementation passing the relevant tests may claim a capability profile. Do not claim full conformance for a client-only SDK.
 
-Transporty docelowe: in-memory, HTTP/gRPC, private Cloudflare RPC, WSS, Kafka, RabbitMQ, NATS, Redis Streams, Cloudflare Queues, Unix socket. Platformowy RPC nie jest uniwersalnym wire protocol; cross-provider bridge używa wspólnego formatu na uzgodnionym transporcie. Każdy transport deklaruje gwarancje i limity; konfiguracja je waliduje. Najpierw TS E2E, potem drugi język w małym przykładzie, kolejne po stabilizacji.
+Target transports: in-memory, HTTP/gRPC, private Cloudflare RPC, WSS, Kafka, RabbitMQ, NATS, Redis Streams, Cloudflare Queues, Unix socket. Platform RPC is not a universal wire protocol; a cross-provider bridge uses the shared format over an agreed transport. Each transport declares guarantees and limits; configuration validates them. TS E2E first, then a small example in a second language, others after stabilization.
 
-## Agent-first: minimalny kontekst i egzekwowane kontrakty
+## Agent-first: minimal context and enforced contracts
 
-Programista lub agent tworzy komponent, nie cały system. Komponent przyjmuje zweryfikowaną wiadomość, wykonuje własne zadanie, zwraca wynik lub kontrolowany błąd albo wysyła do jawnie zadeklarowanego odbiorcy. Nie zarządza transportem, security i routingiem globalnym. Zależności i skutki uboczne są jawne; agent potrzebuje kontraktu, konfiguracji i testów. Wymaga to dyscypliny architektonicznej, nie samego promptu.
+A developer or agent creates a component, not the entire system. The component accepts a verified message, performs its task, returns a result or controlled error, or sends to an explicitly declared receiver. It does not manage global transport, security and routing. Dependencies and side effects are explicit; the agent needs the contract, configuration and tests. This requires architectural discipline, not merely a prompt.
 
-Docelowy `agent-kit/` (pierwsza wersja dokumentacyjna dopiero po refactorze):
+Target `agent-kit/` (first documentation version only after refactoring):
 
 ```text
 agent-kit/
@@ -43,9 +43,9 @@ agent-kit/
   validation/security-checklist.md
 ```
 
-Wzorce użycia i pliki manifestu powinny wynikać z realnego API danej wersji. Każdy komponent może mieć własne AGENTS.md/README, schema, manifest i testy. Nie duplikuj normatywnych zasad w każdym folderze; odsyłaj do wersjonowanych dokumentów. Lokalne instrukcje nie mogą osłabiać globalnych reguł bezpieczeństwa. Markdown jest informacją, nie granicą zaufania.
+Usage patterns and manifest files should follow the actual API version. Each component may have its own AGENTS.md/README, schema, manifest and tests. Do not duplicate normative rules in every directory; link versioned documents. Local instructions cannot weaken global security rules. Markdown is information, not a trust boundary.
 
-Przykładowy CLI (plan, nie działające polecenia):
+Example CLI (planned, not working commands):
 
 ```text
 adamantum init [--existing-project]
@@ -54,15 +54,15 @@ adamantum generate service|gateway|adapter|connector|router
 adamantum validate
 adamantum test
 adamantum benchmark
-adamantum deploy   # później, wyłącznie po świadomym zatwierdzeniu
+adamantum deploy   # later, only after deliberate approval
 ```
 
-Installer kopiuje wersjonowane pliki instrukcji, templates i manifesty; oferuje dry-run/diff, nie nadpisuje istniejącego AGENTS.md bez zgody, nie instaluje sekretów i nie wykonuje zdalnych skryptów bez weryfikacji. Wsparcie Claude Code/Codex: wspólny rdzeń instrukcji, cienkie pliki specyficzne dla narzędzia gdy potrzebne. Nie zakładaj, że każdy agent automatycznie czyta wszystkie pliki.
+The installer copies versioned instruction files, templates and manifests; provides dry-run/diff; does not overwrite existing AGENTS.md without permission, install secrets or execute unverified remote scripts. Claude Code/Codex support: shared instruction core with thin tool-specific files when needed. Do not assume every agent automatically reads every file.
 
-## Równoległa praca i walidacja
+## Parallel work and validation
 
-Contract-first: agent architekt przygotowuje kontrakty, programiści niezależne branche/worktrees, reviewer odrębne uprawnienia, CI testuje compatibility. Jeden właściciel zmian danego kontraktu; PR przy zmianie publicznego API; nie pozwalaj agentom równolegle modyfikować tego samego worktree. Ewentualne shared tasks mają lease/TTL i idempotentne statusy.
+Contract-first: an architect agent prepares contracts, developers use independent branches/worktrees, a reviewer has separate permissions, and CI tests compatibility. One owner per contract change; PRs for public API changes; do not let agents modify the same worktree in parallel. Shared tasks, if any, have lease/TTL and idempotent statuses.
 
-Automatyczne bramki: schema validation, manifest validator, linter granic modułów, contract/negative security tests, test niezależności core, CI. Utrzymuj minimalny przykład łatwy do uruchomienia. Dla każdej nowej funkcji przykład i test negatywny. Nie obiecuj, że agent nie może ominąć testu; zaufane CI, uprawnienia i review mają egzekwować polityki niezależnie od wygenerowanego kodu.
+Automated gates: schema validation, manifest validator, module boundary linter, contract/negative security tests, Core independence test and CI. Keep the minimal example easy to run. Each new feature needs an example and a negative test. Do not promise agents cannot bypass a test; trusted CI, permissions and review must enforce policies independently of generated code.
 
-Benchmark ergonomii agentów: porównaj identyczne zadania w Adamantum, NestJS/Quarkus lub prostym baseline, ten sam model i wersja, limit tokenów, podobne instrukcje, kilka powtórzeń, ślepe kryteria akceptacji. Mierz czas, koszt, tokeny, liczbę naruszonych kontraktów, odsetek zadań zaliczonych, poprawki i zakres diff. Nie twierdź, że Agent Kit oszczędza tokeny przed pomiarem.
+Agent ergonomics benchmark: compare identical tasks in Adamantum, NestJS/Quarkus or a simple baseline, using the same model/version, token budget, similar instructions, several repeats and blind acceptance criteria. Measure time, cost, tokens, contract violations, task pass rate, fixes and diff scope. Do not claim Agent Kit saves tokens before measuring it.

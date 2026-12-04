@@ -1,49 +1,49 @@
-# 07. Podsumowanie decyzji, otwarte ADR i granice zmian
+# 07. Decision summary, open ADRs and change boundaries
 
-## Zachowaj istniejące decyzje
+## Preserve existing decisions
 
-- Framework message-driven, TypeScript jako pierwsza implementacja, platform-independent Core. Klasy abstrakcyjne i dziedziczenie publicznego API, kompozycja strategii, zaufany dispatcher.
-- Logiczną klasę, moduł biblioteczny i jednostkę deploymentu rozróżniaj. Moduły mogą działać w jednym procesie lub niezależnie; nie wymuszaj microservice deployment dla małego projektu.
-- Ingress Router i Balancer to osobne odpowiedzialności; opcjonalny Egress. Minimalny profil bez Auth/Security, DB gateway, DO, queue i osobnego Egress, tylko jawnie publiczne operacje.
-- Auth decyzje, Security podpis i klucze, lokalna weryfikacja w Core. Infrastrukturę izolują opcjonalne Gatewaye, RPC do nich wraca bezpośrednio. Wyjątek Auth → wydzielony Redis security.
-- Immutable config snapshot, typed Env, statyczne mapowanie logicznych bindingów, per-request context. Nie ufaj polityce, tożsamości, source/replyTo od klienta. Brak wymaganej funkcji oznacza odmowę lub błąd konfiguracji.
-- Common protocol i capabilities, adaptery transportu/persistence, opcjonalne profile. Nie obiecuj exactly-once. Timeout nie oznacza braku skutku ubocznego.
+- Message-driven framework, TypeScript as the first implementation, platform-independent Core. Abstract classes and public API inheritance, strategy composition, trusted dispatcher.
+- Distinguish logical classes, library modules and deployment units. Modules may run in one process or independently; do not force microservice deployment on a small project.
+- Ingress Router and Balancer are separate responsibilities; Egress is optional. Minimal profile without Auth/Security, DB gateway, DO, queue or separate Egress, with explicitly public operations only.
+- Auth makes decisions, Security signs and holds keys, Core verifies locally. Optional Gateways isolate infrastructure; their RPC replies return directly. Exception: Auth → dedicated security Redis.
+- Immutable config snapshot, typed Env, static logical binding mapping, per-request context. Do not trust client policy, identity, source/replyTo. Missing required functionality means denial or configuration error.
+- Common protocol and capabilities, transport/persistence adapters, optional profiles. Do not promise exactly-once. A timeout does not imply absence of side effects.
 
-## Najnowsze rozszerzenia kierunku
+## Latest directional extensions
 
-- Connection Manager pozostaje warstwą obsługi klienta. HTTP/WS jako adaptery, HTTP inline bez DO i stanowego registry, WSS z ownerem, Egress opcjonalny. Nie dodawaj obowiązkowego Network Gateway. To najważniejsza decyzja tego handoffu.
-- Framework interoperability: connectory i transformatory zamiast konieczności wymiany istniejących aplikacji. Najpierw standardy i małe piony.
-- Interoperacyjność security: identity provider, authorization provider, key provider, trust mapping. Zewnętrzny system nie może osłabić lokalnej polityki.
-- Polyglot: TS, Java/Quarkus/GraalVM, C#/.NET, Python, PHP (także SDK dla istniejących CMS). Jedna specyfikacja i wspólne testy.
-- Agent-first: wersjonowane Markdown, szablony, instalator/CLI, kontrakty i automatyczna kontrola; przygotowanie na wiele agentów.
-- Agents System: niezależny projekt; agent jako klient, komponent lub operator, kontrolowana współpraca development/operations, docelowa federacja. Nie jest obecnym wymaganiem runtime.
-- Benchmarki runtime, kosztu i ergonomii agentów jako dowody wartości. Pozycjonowanie: interoperacyjny modularny framework do budowania i łączenia heterogenicznych systemów, nie obietnica przewagi nad istniejącymi produktami.
+- Connection Manager remains the client handling layer. HTTP/WS are adapters, HTTP inline needs no DO or stateful registry, WSS has an owner, Egress is optional. Do not add a mandatory Network Gateway. This is the handoff's most important decision.
+- Framework interoperability: connectors and transformers instead of requiring existing applications to be replaced. Standards and small vertical flows first.
+- Security interoperability: identity provider, authorization provider, key provider, trust mapping. An external system cannot weaken local policy.
+- Polyglot: TS, Java/Quarkus/GraalVM, C#/.NET, Python, PHP (including SDKs for existing CMSs). One specification and shared tests.
+- Agent-first: versioned Markdown, templates, installer/CLI, contracts and automatic checks; preparation for multiple agents.
+- Agents System: an independent project; agent as client, component or operator, controlled development/operations collaboration, eventual federation. Not a current runtime requirement.
+- Runtime, cost and agent ergonomics benchmarks provide evidence of value. Positioning: an interoperable modular framework for building and connecting heterogeneous systems, not a promise of superiority over existing products.
 
-## Otwarte ADR (do rozstrzygnięcia przed implementacją danej funkcji)
+## Open ADRs (resolve before implementing the relevant feature)
 
-1. Dokładne nazwy klas/protokół adapterów, współdzielony context i reply capability; mapowanie HTTP routes/status/error/cancellation.
-2. WSS ownership/session registry, epoch, hibernacja, timeout, reconnect, backpressure, polityka offline/retention.
-3. Wire protocol: schema version, canonicalization, cross-language numbers, extensibility i test vectors.
-4. Zaufanie: service identities, message-bound proofs, revocation SLA, replay/dedupe, token exchange, ograniczenia delegowania i rotacja kluczy.
-5. Semantyka trwałości, idempotencji, ACK, transactional outbox, DLQ i granic transakcji; partial failures.
-6. Connector interfaces, capabilities, mapping i error model; kompatybilność wersji zewnętrznych systemów.
-7. Kolejność dodatkowych runtime, spec conformance i wersjonowanie Agent Kit/CLI.
-8. Federation/placement, partycje, data locality, admission/enrollment, koszt i polityki autonomii agentów.
+1. Exact class names/adapter protocol, shared context and reply capability; HTTP route/status/error/cancellation mapping.
+2. WSS ownership/session registry, epoch, hibernation, timeout, reconnect, backpressure, offline/retention policy.
+3. Wire protocol: schema version, canonicalization, cross-language numbers, extensibility and test vectors.
+4. Trust: service identities, message-bound proofs, revocation SLA, replay/dedupe, token exchange, delegation bounds and key rotation.
+5. Durability, idempotency, ACK, transactional outbox, DLQ and transaction boundaries; partial failures.
+6. Connector interfaces, capabilities, mapping and error model; external system version compatibility.
+7. Additional runtime order, specification conformance and Agent Kit/CLI versioning.
+8. Federation/placement, partitions, data locality, admission/enrollment, costs and agent autonomy policies.
 
-Nazwy plików i przyszłych pakietów, kolejność implementacji późniejszych adapterów, wybór brokerów, benchmark methodology, CLI UX i enterprise model są rekomendacjami, nie zamrożonymi kontraktami. Podejmuj decyzje odwracalne, dokumentuj istotne zmiany i nie twórz przedwcześnie abstrakcji. Nie zakładaj, że nowe docs zostały już zintegrowane z repo.
+File and future package names, implementation order for later adapters, broker selection, benchmark methodology, CLI UX and enterprise model are recommendations, not frozen contracts. Make reversible decisions, document significant changes and avoid premature abstractions. Do not assume new documents have already been integrated into the repository.
 
-## Zakazy i uprawnienia
+## Prohibitions and permissions
 
-- Praca w repo `ajambor91/adamantum` według aktualnego AGENTS.md; nie modyfikuj innych repo. Nie merge'uj PR bez zgody, nie pushuj main/release bezpośrednio, nie force-pushuj. Żadne automatyczne deploymenty, publikacje, wydania czy płatne zasoby.
-- Zachowaj lokalną pracę i historię użytkownika. Nie używaj destrukcyjnych komend ani nie nadpisuj istniejących instrukcji w repo bez inspekcji.
-- Żadnych prawdziwych sekretów, danych klientów czy danych produkcyjnych w fixtures/logach. Brak obejścia auth, lint, testów lub CI dla wygody. Pseudokod nie jest wdrożeniem.
-- Nie rozszerzaj samodzielnie granic autonomii agentów. Zmiany produkcji i polityk bezpieczeństwa wymagają kontroli operatora. Autoryzowane środowiska tylko, sandbox dla eksperymentów.
+- Work in `ajambor91/adamantum` according to current AGENTS.md; do not modify other repositories. Do not merge PRs without permission, push directly to main/release or force push. No automatic deployments, publication, releases or paid resources.
+- Preserve local user work and history. Do not use destructive commands or overwrite existing repository instructions without inspection.
+- No real secrets, customer data or production data in fixtures/logs. Do not bypass auth, lint, tests or CI for convenience. Pseudocode is not a deployment.
+- Do not independently expand agent autonomy. Production and security policy changes require operator control. Authorized environments only; experiments belong in a sandbox.
 
-## Źródła stanu repo
+## Repository status sources
 
 - Main tree: https://github.com/ajambor91/adamantum/tree/3e0eff6d97f37bb1b004251ab99f3516cf153dda
 - Governance tree: https://github.com/ajambor91/adamantum/tree/96856cd1d462e1497466394fbdaf408171f51958
 - Governance PR: https://github.com/ajambor91/adamantum/pull/1
-- Istniejący raport: https://github.com/ajambor91/adamantum/blob/main/docs/06-implementation.md
+- Existing report: https://github.com/ajambor91/adamantum/blob/main/docs/06-implementation.md
 
-Odczyt remote z 2026-12-03. Handoff nie zawiera nowej implementacji, nie wykonano build/testów ani zmian w GitHub. Stan lokalny oraz aktualność branchy wymagają weryfikacji przez agenta. W przypadku późniejszej zmiany repo nie cofaj pracy, tylko zaktualizuj checkpoint i zastosuj zasady do bieżącego kodu.
+Remote read on 2026-12-03. The handoff contains no new implementation; no build/tests or GitHub changes were performed. The agent must verify local state and branch freshness. If the repository changes later, do not roll back work; update the checkpoint and apply the rules to current code.

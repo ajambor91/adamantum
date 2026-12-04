@@ -1,3 +1,3 @@
-# Fixture'y zgodności public JSON v1
+# Public JSON v1 conformance fixtures
 
-valid.json zawiera REQUEST/RESPONSE/ERROR, clock.now oraz dokładne przykładowe bajty UTF-8 w hex. invalid.json rozróżnia niepoprawną strukturę od kopert strukturalnie poprawnych, odrzucanych przez reguły runtime czasu/hop; podaje oczekiwany kod błędu. test conformance.test.mjs stosuje niezależny Ajv2020 oraz JsonMessageCodec. To fixture'y jednego profilu, nie certyfikat zgodności przyszłych języków ani wektory kryptograficzne. Golden bytes nie są canonical JSON. Szczegóły profilu: ../../protocol/v1/README.md.
+valid.json contains REQUEST/RESPONSE/ERROR, clock.now and exact sample UTF-8 bytes in hex. invalid.json distinguishes invalid structure from structurally valid envelopes rejected by time/hop runtime rules and gives the expected error code. conformance.test.mjs uses independent Ajv2020 and JsonMessageCodec. These fixtures cover one profile; they are neither certification for future language implementations nor cryptographic vectors. Golden bytes are not canonical JSON. Profile details: [protocol/v1](../../protocol/v1/README.md).

@@ -1,52 +1,52 @@
-# 01. Wznowienie pracy i refaktoryzacja struktury
+# 01. Resume work and refactor source structure
 
-## Zweryfikowany stan zdalny
+## Verified remote status
 
-Odczyt GitHub z 2026-12-03:
+GitHub read on 2026-12-03:
 
-| Gałąź | HEAD |
+| Branch | HEAD |
 |---|---|
 | `main` | `3e0eff6d97f37bb1b004251ab99f3516cf153dda` |
 | `release` | `3e0eff6d97f37bb1b004251ab99f3516cf153dda` |
 | `chore/repository-governance` | `96856cd1d462e1497466394fbdaf408171f51958` |
 | `feature/cloudflare-runtime` | `96856cd1d462e1497466394fbdaf408171f51958` |
 
-Otwarty PR #1: [chore: configure repository governance and verification CI](https://github.com/ajambor91/adamantum/pull/1), z `chore/repository-governance` do `main`. Drzewo commita 96856cd zawiera m.in. `.github/workflows/ci.yml`, `IMPLEMENTATION_STATUS.md`, `ROADMAP.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `specification/README.md`, `scripts/core-independence.mjs` i `scripts/run-tests.mjs`. W obu drzewach źródła nadal znajdują się w dużych plikach `index.ts`. Nie sprawdzono lokalnego worktree ani wyników aktualnego CI. Na chwilę odczytu gałęzie zwrócono z `protected: false`; nie oznacza to upoważnienia do bezpośrednich pushy.
+Open PR #1: [chore: configure repository governance and verification CI](https://github.com/ajambor91/adamantum/pull/1), from `chore/repository-governance` to `main`. Commit 96856cd's tree includes `.github/workflows/ci.yml`, `IMPLEMENTATION_STATUS.md`, `ROADMAP.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `specification/README.md`, `scripts/core-independence.mjs` and `scripts/run-tests.mjs`. In both trees, sources still reside in large `index.ts` files. The local worktree and current CI results were not checked. Branches returned `protected: false` at read time; this does not authorize direct pushes.
 
-### Etapy 0–1: stan z poprzedniego raportu
+### Stages 0–1: previous report status
 
-npm workspaces: `@adamantum/core`, `@adamantum/in-memory`, `@adamantum/cloudflare`, `@adamantum/browser`, `@adamantum/example-minimal`. Core ES2022, strict TS, bez zależności runtime i typów platformowych. Działający pion: client endpoint → RouterDispatcher → MessageDispatcher → InMemoryTransport → ServiceDispatcher → AbstractService → FakeDatabaseAdapter → RESPONSE/ERROR inline. ConfigProvider i OperationRegistry, kontrolowane entrypointy, izolacja kontekstu, walidacja JSON i polityk. Raport na main podaje 47/47 testów i działający przykład, nie jest to świeżo wykonany pomiar. Cloudflare/browser to nadal placeholdery na main. Brak HTTP/WSS, JWT, D1, realnych gatewayów, trwałości i retry.
+npm workspaces: `@adamantum/core`, `@adamantum/in-memory`, `@adamantum/cloudflare`, `@adamantum/browser`, `@adamantum/example-minimal`. Core ES2022, strict TS, no runtime dependencies or platform types. Working vertical flow: client endpoint → RouterDispatcher → MessageDispatcher → InMemoryTransport → ServiceDispatcher → AbstractService → FakeDatabaseAdapter → inline RESPONSE/ERROR. ConfigProvider and OperationRegistry, controlled entrypoints, context isolation, JSON and policy validation. The report on main states 47/47 tests and a working example; this is not a freshly executed measurement. Cloudflare/browser remain placeholders on main. No HTTP/WSS, JWT, D1, real gateways, durability or retry.
 
 ## 0. Preflight
 
-- `git status --short --branch`, `git remote -v`, `git worktree list`, `git fetch origin`, `git log --oneline --decorate --all -20`. Sprawdź lokalne zmiany i stan PR #1. Nie usuwaj ani nie nadpisuj pracy użytkownika.
-- Jeżeli PR #1 nie jest zintegrowany, nie duplikuj governance. Przygotuj refactor na aktualnym main zgodnie z AGENTS.md albo, po świadomej decyzji właściciela, jako stacked PR bazujący na governance. Nie merge'uj PR #1 samodzielnie. Nie maskuj zależności pomiędzy gałęziami. Nie resetuj istniejącej gałęzi Cloudflare; po integracji odśwież ją w sposób niedestrukcyjny.
-- Ustal skrypty na podstawie rzeczywistego package.json. Uruchom `npm ci` zgodnie z lokalną polityką i `npm run check`, `npm run example`; zapisz wersje Node/npm i wynik baseline. Jeżeli środowisko blokuje wykonanie, zapisz błąd i nie przedstawiaj testów jako zaliczonych.
-- Sprawdź sekret scanning przed push (pliki i publikowana historia). Nie wypisuj sekretów. Nie publikuj plików .env, credentiali ani prywatnych danych.
+- `git status --short --branch`, `git remote -v`, `git worktree list`, `git fetch origin`, `git log --oneline --decorate --all -20`. Check local changes and PR #1 status. Do not delete or overwrite user work.
+- If PR #1 is not integrated, do not duplicate governance. Prepare the refactor on current main according to AGENTS.md or, after the owner's deliberate decision, as a stacked PR based on governance. Do not merge PR #1 yourself. Do not hide branch dependencies. Do not reset the existing Cloudflare branch; refresh it nondestructively after integration.
+- Determine scripts from actual package.json. Run `npm ci` according to local policy, plus `npm run check` and `npm run example`; record Node/npm versions and baseline results. If the environment blocks execution, record the error rather than reporting passed tests.
+- Scan for secrets before pushing (files and published history). Do not print secrets. Do not publish .env files, credentials or private data.
 
-## 1. Refactor: jeden istotny typ / klasa w osobnym pliku
+## 1. Refactor: one significant type / class per file
 
-Gałąź: `refactor/core-file-structure` (użyj istniejącej, jeśli jest właściwa; nie kasuj jej).
+Branch: `refactor/core-file-structure` (reuse the existing branch when appropriate; do not delete it).
 
-Priorytetowe źródła na main:
+Priority sources on main:
 
-| Plik | Zakres do wydzielenia (potwierdź w kodzie) |
+| File | Extraction scope (confirm in code) |
 |---|---|
-| `core/messaging/index.ts` | OperationRegistry, MessageDispatcher, RouterDispatcher, ServiceDispatcher, walidatory/polityki |
-| `core/protocol/index.ts` | Message, JsonValue, Schema, FrameworkError, RuntimePrimitives, MessageLimits, walidacja i fabryki |
-| `core/config/index.ts` | ConfigProvider, typy manifestu/polityk, walidatory |
-| `core/service/index.ts` | AbstractService, context, mechanizm rejestracji operacji |
-| `core/routing/index.ts`, `core/runtime/index.ts`, `core/persistence/index.ts`, `core/transport/index.ts` | realne klasy/kontrakty po inspekcji |
+| `core/messaging/index.ts` | OperationRegistry, MessageDispatcher, RouterDispatcher, ServiceDispatcher, validators/policies |
+| `core/protocol/index.ts` | Message, JsonValue, Schema, FrameworkError, RuntimePrimitives, MessageLimits, validation and factories |
+| `core/config/index.ts` | ConfigProvider, manifest/policy types, validators |
+| `core/service/index.ts` | AbstractService, context, operation registration mechanism |
+| `core/routing/index.ts`, `core/runtime/index.ts`, `core/persistence/index.ts`, `core/transport/index.ts` | Actual classes/contracts after inspection |
 | `adapters/in-memory/src/index.ts` | InMemoryTransport, FakeDatabaseAdapter, createInMemoryRuntime |
-| `examples/minimal/src/index.ts` | RecordService, IngressRouter, manifest, schematy, createMinimalApp |
+| `examples/minimal/src/index.ts` | RecordService, IngressRouter, manifest, schemas, createMinimalApp |
 
-`core/index.ts` jest obecnie barrelem eksportów; nie likwiduj go. Źródła są w TS; `index.js` w build output może być prawidłowy. Nie edytuj wygenerowanego JS, nie commituj niepotrzebnych artefaktów.
+`core/index.ts` is currently an export barrel; retain it. Sources are TS; `index.js` in build output may be valid. Do not edit generated JS or commit unnecessary artifacts.
 
-Przykładowy układ, dopasuj do rzeczywistych typów:
+Example layout; adapt to actual types:
 
 ```text
 core/messaging/
-  index.ts                 # wyłącznie publiczne re-exports
+  index.ts                 # public re-exports only
   OperationRegistry.ts
   MessageDispatcher.ts
   RouterDispatcher.ts
@@ -60,22 +60,22 @@ core/config/
   validation/...
 ```
 
-Reguły:
+Rules:
 
-- Klasy i ważne kontrakty w nazwanych plikach PascalCase, funkcje/fabryki w nazwanych modułach camelCase. Grupuj małe, ściśle związane typy i prywatne helpery; nie rozbijaj mechanicznie każdego aliasu.
-- `index.ts` wyłącznie re-exports publicznego API; nie wrzucaj tam logiki, deklaracji klas ani inicjalizacji. Wewnętrzne importy bezpośrednio z modułów, nie przez własny barrel, aby uniknąć cykli. Utrzymaj używaną konwencję ESM/rozszerzeń i eksportów pakietów.
-- Nie poszerzaj publicznego API. Prywatne mechanizmy rejestru handlerów, endpoint factory, mapy bindingów i zaufane konteksty nadal prywatne. Jeśli rozdzielenie wymaga wewnętrznego eksportu, nie re-eksportuj go na granicy pakietu i sprawdź realną granicę `exports`.
-- Zachowaj dotychczasowe zachowanie, semantykę błędów, limity, kopie danych, niezmienność konfiguracji i polityki. Nie wprowadzaj nowych wzorców, mechanizmów, zależności ani migracji protokołu w tym PR.
-- Aktualizuj ścieżki dokumentacji i importów. Dodaj `docs/CODE_STRUCTURE.md` oraz prostą kontrolę barrel-only dla plików źródłowych `index.ts` (preferuj analizę AST z istniejącym TypeScript; nie skanuj dist/node_modules; jawne, uzasadnione wyjątki). Nie usuwaj testów, nie osłabiaj CI.
+- Classes and significant contracts use named PascalCase files; functions/factories use named camelCase modules. Group small closely related types and private helpers; do not mechanically split every alias.
+- `index.ts` only re-exports the public API; put no logic, class declarations or initialization there. Internal imports point directly to modules, not their own barrel, to avoid cycles. Preserve the existing ESM/extension and package export conventions.
+- Do not expand the public API. Private handler registry mechanisms, endpoint factories, binding maps and trusted contexts remain private. If extraction needs an internal export, do not re-export it at the package boundary; check the actual `exports` boundary.
+- Preserve behavior, error semantics, limits, data copies, configuration immutability and policies. Introduce no new patterns, mechanisms, dependencies or protocol migrations in this PR.
+- Update documentation paths and imports. Add `docs/CODE_STRUCTURE.md` and a simple barrel-only check for source `index.ts` files (prefer AST analysis using existing TypeScript; exclude dist/node_modules; exceptions must be explicit and justified). Do not remove tests or weaken CI.
 
 ## 2. Definition of done
 
-- Dotychczasowy publiczny import/API i przykład działają; porównaj deklaracje/eksporty przed i po.
-- Wszystkie wcześniejsze testy zachowane; `npm run check` i `npm run example` uruchomione. Sprawdź niezależność core, cykle importów i kontrolę barrel-only.
-- Commit np. `refactor(core): split implementation into focused modules`, push, PR. Jeśli governance nie jest jeszcze zintegrowane, odnotuj zależność.
-- Uzupełnij `IMPLEMENTATION_STATUS.md`: faktyczny branch, ostatni istotny commit, co działa, wykonane komendy, liczba testów, ograniczenia i następny krok. Nie wpisuj fikcyjnego SHA własnego commita. Aktualizuj CHANGELOG i dokumenty stosownie do polityki repo.
-- Następne zadanie po akceptacji refaktoru: benchmark baseline (06), później HTTP/Cloudflare (02, 06).
+- Existing public imports/API and example work; compare declarations/exports before and after.
+- All previous tests retained; `npm run check` and `npm run example` executed. Check Core independence, import cycles and barrel-only structure.
+- Commit, for example `refactor(core): split implementation into focused modules`, push and PR. If governance is not integrated yet, record the dependency.
+- Update `IMPLEMENTATION_STATUS.md`: actual branch, last meaningful commit, working features, commands executed, test count, limitations and next step. Do not invent the current commit's own SHA. Update CHANGELOG and documents according to repository policy.
+- Next task after refactor acceptance: benchmark baseline (06), then HTTP/Cloudflare (02, 06).
 
-## 3. Odporność na koniec sesji agenta
+## 3. Resilience to the end of an agent session
 
-Pracuj w małych jednostkach, które da się zbudować i sprawdzić. Commituj logiczne etapy, pushuj sprawdzony kod zgodnie z AGENTS.md. Zapisuj checkpoint przed przejściem do większego zadania: branch, ostatni commit, stan dirty, ukończone pliki, nieukończone testy, dokładne następne polecenie. Przy małym budżecie tokenów nie rozpoczynaj kolejnego dużego etapu. Nie zostawiaj niedokończonej refaktoryzacji jako gotowej do merge.
+Work in small units that can be built and checked. Commit logical stages and push verified code according to AGENTS.md. Record a checkpoint before moving to a larger task: branch, last commit, dirty state, completed files, unfinished tests and exact next command. Do not start another large stage with a small token budget. Do not leave an unfinished refactor marked ready to merge.

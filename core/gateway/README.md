@@ -1,6 +1,6 @@
 # Gateway Core
 
-`AbstractGateway`: lifecycle, caller identity, walidacja, credential verifier, polityka zasobów, timeout, metryki, wynik RPC. `GenericGateway`: opcjonalny rejestr operacji i handlerów. `RedisGateway`, `D1Gateway`, `R2Gateway`: gotowe klasy integracyjne, które można rozszerzyć o konkretne namespace, queries i polityki. Nie trzeba dziedziczyć po GenericGateway, aby tworzyć niestandardowy adapter.
+`AbstractGateway`: lifecycle, caller identity, validation, credential verifier, resource policy, timeout, metrics, RPC result. `GenericGateway`: optional operation and handler registry. `RedisGateway`, `D1Gateway`, `R2Gateway`: integration classes intended for extension with specific namespaces, queries and policies. Inheriting from GenericGateway is not required to create a custom adapter.
 
 ```mermaid
 classDiagram
@@ -16,16 +16,16 @@ classDiagram
  RedisGateway --> StateAdapter
 ```
 
-Gateway jest synchronicznym komponentem infrastrukturalnym. Nie wysyła wyniku do Egress i nie zawiera logiki biznesowej. Przyjmuje zarejestrowaną operację, argumenty, poświadczenie i zaufany context nadawcy. Autoryzacja w kontrolowanym entrypoincie, także gdy klasa potomna nadpisze metodę.
+A Gateway is a synchronous infrastructure component. It does not send results to Egress or contain business logic. It accepts a registered operation, arguments, credential and trusted sender context. Authorization occurs at the controlled entrypoint, including when a subclass overrides a method.
 
 ## RedisGateway
 
-Ograniczone get/set/delete/increment/TTL oraz atomowe operacje (jeżeli adapter wspiera). Namespaces przydzielane na podstawie identity callera, nie dowolnego prefixu od klienta. Auth używa osobnej przestrzeni/credential security bezpośrednio; RedisGateway nie może czytać security:* ani tokenów, chyba że świadomie odrębna polityka i deployment. Rejestry routingu/sesji mogą korzystać z RedisGateway. Nie utrzymuj Pub/Sub stale w zwykłym Workerze; dla trwałych zdarzeń Queue adapter. Nie udostępniaj raw commands, EVAL ani dowolnego SCAN.
+Restricted get/set/delete/increment/TTL and atomic operations (when supported by the adapter). Namespaces are assigned by caller identity, not an arbitrary client prefix. Auth uses a separate security namespace/credential directly; RedisGateway must not read security:* or tokens unless deliberately allowed by a separate policy and deployment. Routing/session registries may use RedisGateway. Do not keep Pub/Sub alive in an ordinary Worker; use a Queue adapter for durable events. Do not expose raw commands, EVAL or arbitrary SCAN.
 
 ## D1Gateway
 
-Rejestr dozwolonych operacji SQL: operation ID, schema argumentów, logical DB, parametryzowane SQL, dozwolone serwisy, ewentualna polityka użytkownika, limity wyników. Prepared statements; brak dowolnego SQL od klienta. `batch` obejmuje tylko jedną DB i zatwierdzone operacje; brak rozproszonej transakcji z Redis/R2. Osobne gatewaye per domena, jeśli trzeba ograniczyć blast radius. Direct mode nie przechodzi przez D1Gateway, ale zachowuje lokalną walidację i parametryzację.
+An allowed SQL operation registry: operation ID, argument schema, logical DB, parameterized SQL, allowed services, optional user policy and result limits. Prepared statements; no arbitrary client SQL. `batch` covers one DB and approved operations only; no distributed transaction with Redis/R2. Use separate gateways per domain when the blast radius must be bounded. Direct mode bypasses D1Gateway but retains local validation and parameterization.
 
-## R2 / inne
+## R2 / other
 
-Analogiczna abstrakcja storage, ograniczenie bucket/prefix, limit rozmiaru, autoryzacja referencji pliku; duże obiekty nie przechodzą przez message envelope. R2 Gateway jest propozycją rozszerzenia, nie warunkiem MVP.
+Equivalent storage abstraction, bucket/prefix restriction, size limit and file reference authorization; large objects do not pass through the message envelope. R2 Gateway is a proposed extension, not an MVP prerequisite.

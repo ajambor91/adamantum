@@ -1,14 +1,14 @@
 # Adamantum Framework
 
-**Status: API 0.2.0, 2026-12-04 — implementacja referencyjna przygotowana do review, bez zatwierdzonego wydania.**
+**Status: API 0.2.0, 2026-12-04 — reference implementation prepared for review; no approved release.**
 
-Modularny framework do budowania aplikacji od jednego procesu po rozproszony mesh. Aplikacja rozszerza klasy bazowe i deklaruje operacje oraz zależności; zaufany runtime wybiera adaptery i egzekwuje politykę. TypeScript jest pierwszą implementacją, a kontrakty sieciowe rozwijamy niezależnie od języka.
+A modular framework for applications ranging from a single process to a distributed mesh. Applications extend base classes and declare operations and dependencies; the trusted runtime selects adapters and enforces policy. TypeScript is the first implementation, while network contracts are developed independently of the language.
 
-Działa minimalny przepływ publiczny read/write, typowane zależności operacji, obiektowe wiadomości i scoped klienci komponentów. Te same handlery A/B pracują przez InMemory, rzeczywiste lokalne HTTP i dwukierunkowy WebSocket. Profile sieciowe są ograniczone do loopback. Auth/Security, trwałe kolejki, CMS i wdrożenia nie są zaimplementowane. Rozbudowa Cloudflare pozostaje wstrzymana.
+The minimal public read/write flow, typed operation dependencies, message objects and scoped component clients work. The same A/B handlers run over InMemory, real local HTTP and bidirectional WebSocket. Network profiles are restricted to loopback. Auth/Security, durable queues, a CMS and deployments are not implemented. Further Cloudflare development remains paused.
 
-## Uruchomienie lokalne
+## Run locally
 
-Node.js ≥22.13 i npm:
+Node.js ≥22.13 and npm:
 
 ```sh
 npm ci
@@ -16,40 +16,40 @@ npm run check
 npm run example
 ```
 
-`check` obejmuje AST struktury, lint, strict typecheck, niezależność Core, build, wszystkie testy i przykład read/write. Testy HTTP/WS wymagają lokalnych socketów; nie używają usług zewnętrznych. Osobno dostępne są `test:unit`, `test:integration`, `test:e2e`. [Macierz akceptacyjna](tests/acceptance.md) opisuje wykonane scenariusze.
+`check` covers structural AST checks, lint, strict typecheck, Core independence, build, all tests and the read/write example. HTTP/WS tests need local sockets and use no external services. Separate commands are available: `test:unit`, `test:integration`, `test:e2e`. The [acceptance matrix](tests/acceptance.md) describes the executed scenarios.
 
 ```sh
 npm run benchmark
 ```
 
-[Pomiary](benchmarks/README.md) oddzielają codec/walidację od ścieżek InMemory 1/5/10 hopów. Wyniki są eksploracyjne, bez progu wydajności i deklaracji gotowości produkcyjnej.
+[Measurements](benchmarks/README.md) separate codec/validation from InMemory paths with 1/5/10 hops. Results are exploratory, without performance thresholds or production readiness claims.
 
-## Pakiety i działające API
+## Packages and working API
 
-| Pakiet | Zakres |
+| Package | Scope |
 |---|---|
-| `@adamantum/core` | Konfiguracja, klasy abstrakcyjne komponentów, kontrolowane dispatchery, resolver zależności, modele/DTO/factory/codec v1, kontrakty transportu i bazy |
-| `@adamantum/in-memory` | Wymienny transport, fake baza z nazwanymi operacjami, zegar/identyfikatory oraz composition root |
-| `@adamantum/node-rpc` | Rzeczywiste HTTP request/reply, statyczne endpointy loopback i ograniczone UTF-8 |
-| `@adamantum/node-websocket` | Rzeczywisty kanał full duplex, bounded pending, heartbeat, backpressure i jawny reconnect bez replay |
-| `@adamantum/example-minimal` | [Przykład read/write](examples/minimal/src/index.ts), osobny od frameworka |
-| `@adamantum/cloudflare`, `@adamantum/browser` | Zarezerwowane workspace; roboczy Cloudflare jest zachowany na osobnym branchu |
+| `@adamantum/core` | Configuration, abstract component classes, controlled dispatchers, dependency resolver, v1 models/DTOs/factory/codec, transport and database contracts |
+| `@adamantum/in-memory` | Replaceable transport, fake database with named operations, clock/identifiers and composition root |
+| `@adamantum/node-rpc` | Real HTTP request/reply, static loopback endpoints and bounded UTF-8 |
+| `@adamantum/node-websocket` | Real full duplex channel, bounded pending requests, heartbeat, backpressure and explicit reconnect without replay |
+| `@adamantum/example-minimal` | [Read/write example](examples/minimal/src/index.ts), separate from the framework |
+| `@adamantum/cloudflare`, `@adamantum/browser` | Reserved workspaces; Cloudflare work is preserved on a separate branch |
 
-Serwis dziedziczy po `AbstractService` i rejestruje handler przez chronione `defineOperation`, podając wersję, schematy oraz tokeny zależności. Handler otrzymuje `(input, context, deps)`; `context` zawiera wyłącznie metadane. Manifest przypisuje aliasom zatwierdzone bindingi, kontrakty i scope, a composition root dostarcza providerów. Dispatcher waliduje wszystkie warstwy i wykonuje cleanup również po błędzie. [Migracja API 0.2](core/dependencies/README.md) usuwa `context.database` i `dataAccess/database` na rzecz `deps`.
+A service extends `AbstractService` and registers a handler through protected `defineOperation`, providing its version, schemas and dependency tokens. The handler receives `(input, context, deps)`; `context` contains metadata only. The manifest assigns approved bindings, contracts and scopes to aliases, and the composition root supplies providers. The dispatcher validates all layers and performs cleanup after errors as well. The [API 0.2 migration](core/dependencies/README.md) replaces `context.database` and `dataAccess/database` with `deps`.
 
-Handler nie dostaje globalnego resolvera, pełnego Env, bindingów ani nieograniczonego messengera. `OperationClient` wiąże konkretną operację z rzeczywistymi schematami. `MessageFactory` tworzy metadane i kopertę; `JsonMessageCodec` przekształca modele w plain DTO i odtwarza tylko dozwolone klasy. Klasy są eksportowane jako `Request`, `Response`, `ErrorMessage`; dotychczasowe typy `RequestMessage`/`ResponseMessage` nadal oznaczają DTO.
+A handler does not receive a global resolver, full Env, bindings or unrestricted messenger. `OperationClient` binds a specific operation to actual schemas. `MessageFactory` creates metadata and envelopes; `JsonMessageCodec` transforms models into plain DTOs and reconstructs only allowlisted classes. Classes are exported as `Request`, `Response`, `ErrorMessage`; existing `RequestMessage`/`ResponseMessage` types still represent DTOs.
 
-Runtime wywołuje zarejestrowane handlery poprzez dispatcher poza klasą potomną. Sama instancja serwisu nie jest endpointem RPC. Zaufana tożsamość pochodzi z przypisanego receivera/bindingu, a odbiorca niezależnie sprawdza politykę. Klient nie wybiera bindingu, adaptera ani uprawnień przez envelope. Construction DAG i dozwolone połączenia są rozdzielone; zagnieżdżone wywołania zachowują trace, zawężają deadline i zużywają wspólny budżet hopów.
+The runtime invokes registered handlers through a dispatcher outside the subclass. A service instance itself is not an RPC endpoint. Trusted identity comes from the assigned receiver/binding, and the receiver checks policy independently. A client cannot select bindings, adapters or permissions through the envelope. The construction DAG is separate from allowed connections; nested calls preserve trace, narrow the deadline and consume a shared hop budget.
 
-## Dokumentacja i granice implementacji
+## Documentation and implementation boundaries
 
-- [Aktualny stan, branche i następny krok](IMPLEMENTATION_STATUS.md), [roadmapa](ROADMAP.md), [historia zmian](CHANGELOG.md).
-- [Struktura kodu](docs/CODE_STRUCTURE.md), [zasady współpracy](CONTRIBUTING.md), [AGENTS](AGENTS.md), [ADR](docs/04-decisions.md).
-- [Zależności](core/dependencies/README.md), [protokół i modele](core/protocol/README.md), [konfiguracja](core/config/README.md).
-- [HTTP](adapters/node-rpc/README.md), [WebSocket](adapters/node-websocket/README.md), [testy wspólnego przepływu](tests/communication-fixture.mjs).
-- [Normatywny profil JSON v1](specification/protocol/v1/README.md) i [wektory zgodności](specification/conformance/v1/README.md): schemat, poprawne/błędne koperty oraz dokładne przykładowe bajty UTF-8.
-- [Handoff](docs/handoff/2026-12-03/00-START-HERE.md), [architektura docelowa](docs/01-architecture.md), [kierunek wielojęzykowy](specification/README.md).
+- [Current status, branches and next step](IMPLEMENTATION_STATUS.md), [roadmap](ROADMAP.md), [changelog](CHANGELOG.md).
+- [Code structure](docs/CODE_STRUCTURE.md), [contribution rules](CONTRIBUTING.md), [AGENTS](AGENTS.md), [ADRs](docs/04-decisions.md).
+- [Dependencies](core/dependencies/README.md), [protocol and models](core/protocol/README.md), [configuration](core/config/README.md).
+- [HTTP](adapters/node-rpc/README.md), [WebSocket](adapters/node-websocket/README.md), [shared flow tests](tests/communication-fixture.mjs).
+- [Normative JSON v1 profile](specification/protocol/v1/README.md) and [conformance vectors](specification/conformance/v1/README.md): schema, valid/invalid envelopes and exact sample UTF-8 bytes.
+- [Handoff](docs/handoff/2026-12-03/00-START-HERE.md), [target architecture](docs/01-architecture.md), [multilanguage direction](specification/README.md).
 
-Dokumenty modułów opisują również przyszłe funkcje. YAML i przykładowe szkice nie są konfiguracją Wranglera ani implementacją. [Raport etapów 0–1](docs/06-implementation.md) jest historyczny; bieżący stan opisuje IMPLEMENTATION_STATUS.
+Module documents also describe future features. YAML and example sketches are neither Wrangler configuration nor implementation. The [stages 0–1 report](docs/06-implementation.md) is historical; IMPLEMENTATION_STATUS describes the current state.
 
-Loopback nie zapewnia produkcyjnego uwierzytelnienia. Chronione polityki i nieobsługiwane capabilities są odrzucane na starcie. Obecny v1 nie ma kryptografii, kanonikalizacji, wykrywania powtórzonych kluczy JSON, trwałego doręczenia ani automatycznego retry. Timeout nie cofa wykonanego skutku ubocznego. Nie wykonujemy merge do `main`/`release`, deploymentu ani publikacji pakietów bez osobnego polecenia.
+Loopback does not provide production authentication. Protected policies and unsupported capabilities are rejected at startup. Current v1 has no cryptography, canonicalization, duplicate JSON key detection, durable delivery or automatic retries. A timeout does not undo a completed side effect. We do not merge into `main`/`release`, deploy or publish packages without a separate instruction.

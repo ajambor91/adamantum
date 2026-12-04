@@ -1,10 +1,10 @@
 # Routing & Balancing
 
-## Implementacja etapów 0–1
+## Stages 0–1 implementation
 
-[`AbstractRouter`](AbstractRouter.ts) jest rozszerzalną bazą komponentu. [`RouterDispatcher`](../messaging/index.ts) waliduje wejście, przypisuje zaufane `source`/`replyTo`/transit, rozwiązuje operację w `OperationRegistry`, sprawdza zależności i wywołuje transport wskazany manifestem. Obsługuje wyłącznie jawnie publiczne operacje service z odpowiedzią inline. Egress, balancer, shardy i discovery opisane poniżej są poza zakresem.
+[`AbstractRouter`](AbstractRouter.ts) is an extensible component base. [`RouterDispatcher`](../messaging/index.ts) validates input, assigns trusted `source`/`replyTo`/transit, resolves the operation in `OperationRegistry`, checks dependencies and invokes the manifest-selected transport. It supports explicitly public service operations with inline responses only. Egress, balancer, shards and discovery below are outside this scope.
 
-`AbstractRouter`: walidacja wejścia, lookup operacji, przygotowanie zaufanego context i replyTo, wywołanie Auth jeśli wymagany, dispatch według polityki. `IngressRouter` przyjmuje klienta, `EgressRouter` dostarcza odpowiedź na podstawie zaufanego adresu sesji. `AbstractBalancer` wybiera cel w granicach dopuszczonych przez rejestr. Strategia: RoundRobin, consistent hash, adaptive; bez balancera deterministyczny binding.
+`AbstractRouter`: input validation, operation lookup, trusted context and replyTo preparation, Auth invocation when required, dispatch according to policy. `IngressRouter` accepts clients; `EgressRouter` delivers responses using trusted session addresses. `AbstractBalancer` selects targets within registry permissions. Strategies: RoundRobin, consistent hash, adaptive; without a balancer, use a deterministic binding.
 
 ```text
 Ingress:
@@ -24,6 +24,6 @@ Egress:
   return delivery status; never send to arbitrary URL from message
 ```
 
-Balancer obserwuje własne pending requests, EWMA latency, error rate i dostępne logiczne shardy; nie ma wglądu w realne procesy platformy. Przy przekroczeniu progów wybiera dodatkowy deterministyczny DO ID, z hysteresis, górnym limitem i ograniczeniem kosztów. Pierwsze wywołanie aktywuje DO. Cloudflare sam skaluje bezstanowe Workers. Nie wykonuj ciągłych heartbeatów do uśpionych obiektów. Awaria pojedynczego gateway DO nie może oznaczać utraty całego rejestru; shardowanie wejścia i ograniczenie fan-out. Nie przenoś stanu przypisanego do użytkownika pomiędzy shardami bez migracji i reguły affinity.
+The balancer observes its own pending requests, EWMA latency, error rate and available logical shards; it cannot inspect actual platform processes. When thresholds are exceeded, it selects an additional deterministic DO ID with hysteresis, an upper bound and cost controls. The first call activates the DO. Cloudflare scales stateless Workers itself. Do not continuously heartbeat sleeping objects. Failure of one gateway DO must not lose the entire registry; shard ingress and limit fan-out. Do not move user-affine state between shards without migration and affinity rules.
 
-Service Registry opisuje capabilities, logiczne wersje i znane bindings. Deployment buduje tablicę z manifestu; runtime może wybierać tylko spośród dozwolonych celów. Brak dynamicznego tworzenia bindingów. Registry i routing cache nie są źródłem praw autoryzacji.
+Service Registry describes capabilities, logical versions and known bindings. Deployment builds the table from the manifest; runtime may select only allowed targets. Bindings are not created dynamically. Registry and routing caches do not grant authorization rights.

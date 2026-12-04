@@ -1,17 +1,17 @@
-# Roadmapa
+# Roadmap
 
-Stan 2026-12-04: etapy 0–1 działają lokalnie. Przygotowano integrację governance/source refactor, zadanie 08 i trzy przyrosty 09; oczekują review, bez merge do main/release.
+Status as of 2026-12-04: stages 0–1 work locally. Governance/source refactor integration, task 08 and three task 09 increments are prepared for review, without merging into main/release.
 
-| Przyrost | Wynik do review |
+| Increment | Result ready for review |
 |---|---|
-| Integracja #1 i #3 — PR #4 | Zachowana historia, rozwiązane cztery konflikty; CI, grupy testów, AST i dokumentacja |
-| 08 — PR #5 | Generic operation dependencies, scoped providers, API 0.2 i migracja |
-| 09 Core — PR #6 | Modele/DTO/factory/codec, ograniczone klienty i globalny budżet wywołań |
-| 09 HTTP — PR #7 | Rzeczywiste lokalne request/reply, te same handlery i kontrakty |
-| 09 WS — PR #8 | Full duplex, pending/cleanup/heartbeat/backpressure/reconnect bez replay; schema/fixtures i baseline pomiarów |
+| Integration of #1 and #3 — PR #4 | Preserved history, four conflicts resolved; CI, test groups, AST and documentation |
+| 08 — PR #5 | Generic operation dependencies, scoped providers, API 0.2 and migration |
+| 09 Core — PR #6 | Models/DTOs/factory/codec, restricted clients and global call budget |
+| 09 HTTP — PR #7 | Real local request/reply, the same handlers and contracts |
+| 09 WS — PR #8 | Full duplex, pending/cleanup/heartbeat/backpressure/reconnect without replay; schema/fixtures and measurement baseline |
 
-Kolejność review: #4 → #5 → #6 → #7 → #8. Aktualny branch, commit, testy i PR transportu WS: [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md). Zależne PR-y jawnie zawierają poprzednie przyrosty do czasu ich integracji; nie są scalane automatycznie.
+Review order: #4 → #5 → #6 → #7 → #8. Current branch, commit, tests and PR: [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md). Dependent PRs explicitly include previous increments until integration; they are not merged automatically.
 
-Dalsza rozbudowa Cloudflare/D1 jest wstrzymana do stabilizacji zależności i komunikacji; roboczy branch pozostaje zachowany. Następnie etap 2, po nim Security/Auth (etap 3), kliencki WSS/Egress, kolejki/persistence i pełny mesh. Wewnętrzny WS nie oznacza implementacji sesji klienta, Egress ani DO. Brak CMS-a, dodatkowych języków i wdrożeń w tym zadaniu.
+Further Cloudflare/D1 development is paused until dependencies and communication stabilize; its working branch is preserved. Next come stage 2, then Security/Auth (stage 3), client WSS/Egress, queues/persistence and the full mesh. Internal WS does not implement client sessions, Egress or DO. This task includes no CMS, additional languages or deployments.
 
-Plan szczegółowy: [docs/03-roadmap.md](docs/03-roadmap.md), [handoff](docs/handoff/2026-12-03/00-START-HERE.md), [specification](specification/README.md). [Benchmark](benchmarks/README.md) jest pierwszym lokalnym baseline po refaktorze; brak porównywalnego pomiaru sprzed zmian.
+Detailed plan: [docs/03-roadmap.md](docs/03-roadmap.md), [handoff](docs/handoff/2026-12-03/00-START-HERE.md), [specification](specification/README.md). The [benchmark](benchmarks/README.md) is the first local baseline after refactoring; no comparable pre-change measurement exists.

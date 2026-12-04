@@ -1,31 +1,31 @@
 # Security Core
 
-## Rozdział odpowiedzialności
+## Separation of responsibilities
 
-AbstractAuth / GenericAuth / implementacja aplikacji: uwierzytelnienie użytkownika, sesje, uprawnienia, decyzja autoryzacyjna. Bez własnych kluczy podpisujących JWT. Może korzystać bezpośrednio z Redis security.
+AbstractAuth / GenericAuth / application implementation: user authentication, sessions, permissions and authorization decisions. No JWT signing keys of its own. May use security Redis directly.
 
-AbstractSecurity / GenericSecurity / implementacja aplikacji: wystawianie JWT, podpisy, zarządzanie i rotacja kluczy; tylko kontrolowane RPC, nie dowolny signing oracle. Nie podejmuje decyzji o rolach użytkownika. Nie udostępnia prywatnego klucza innym komponentom.
+AbstractSecurity / GenericSecurity / application implementation: JWT issuance, signatures, key management and rotation; controlled RPC only, not an arbitrary signing oracle. Does not decide user roles. Does not share private keys with other components.
 
-CredentialVerifier, KeyProvider, PolicyEngine: biblioteki lokalne Core. Każdy Gateway, Service i Router może weryfikować JWT bez zdalnego wywołania. Publiczne klucze z zaufanej konfiguracji lub zaufanego JWKS (cache z TTL, rotacja z nakładaniem okresów ważności, brak fetch z adresu przekazanego w tokenie).
+CredentialVerifier, KeyProvider, PolicyEngine: local Core libraries. Every Gateway, Service and Router may verify JWTs without a remote call. Public keys come from trusted configuration or trusted JWKS (TTL cache, overlapping validity during rotation, no fetching from token-provided URLs).
 
-## Rodzaje poświadczeń
+## Credential types
 
-| Typ | Kto wystawia | Cel |
+| Type | Issuer | Purpose |
 |---|---|---|
-| User access JWT | Security na żądanie Auth | Tożsamość i sesja użytkownika |
-| Authorization JWT | Security po decyzji Auth | Zgoda na konkretne żądanie biznesowe |
-| Service credential | Security / zaufany provisioning | Tożsamość komponentu i uprawnienia infrastrukturalne |
-| Delegated capability | Security po autoryzowanej delegacji | Dostęp do konkretnego Gatewaya, operacji i zakresu danych |
+| User access JWT | Security at Auth's request | User identity and session |
+| Authorization JWT | Security after Auth's decision | Authorization for a specific business request |
+| Service credential | Security / trusted provisioning | Component identity and infrastructure permissions |
+| Delegated capability | Security after authorized delegation | Access to a specific Gateway, operation and data scope |
 
-Każdy typ ma rozłączny profil walidacji (`typ`, `iss`, `aud`, `sub`, `iat`, `exp`, `jti`, `kid`, dozwolony algorytm). Nie akceptuj user JWT jako service credential. Authorization JWT wiąże operation, logical destination, session, messageId i digest koperty. Tokeny nie są domyślnie zaszyfrowane: nie zawieraj sekretów. Użyj krótkiego TTL (roboczo 60 s dla synchronicznych authorization tokens), rotacji i kontroli clock skew. Kolejka wymaga odrębnej polityki ważności, patrz niżej.
+Each type has a distinct validation profile (`typ`, `iss`, `aud`, `sub`, `iat`, `exp`, `jti`, `kid`, allowed algorithm). Do not accept a user JWT as a service credential. Authorization JWT binds operation, logical destination, session, messageId and envelope digest. Tokens are not encrypted by default; do not include secrets. Use a short TTL (provisionally 60 s for synchronous authorization tokens), rotation and clock skew controls. Queues require a separate validity policy, described below.
 
-## Jak identyfikujemy serwis?
+## Service identification
 
-W pierwszym prototypie: prywatny, dedykowany named RPC entrypoint o wąskim interfejsie, przydzielony wyłącznie określonemu callerowi przez zaufany deployment. Entry point przypisuje tożsamość z konfiguracji, nigdy z pola source przesłanego przez klienta. To capability kontrolowana przez deployment, nie automatyczne odkrycie tożsamości nadawcy przez Cloudflare. Alternatywa dla wspólnych entrypointów i innych runtime: indywidualne poświadczenie serwisowe wydane i weryfikowane przez Security Core; dla silniejszego modelu proof-of-possession i podpis żądania własnym kluczem serwisu (oddzielnym od klucza wystawcy JWT). Nie używaj jednego wspólnego sekretu wszystkich usług.
+In the first prototype: a private dedicated named RPC entrypoint with a narrow interface, assigned only to a particular caller through trusted deployment. The entrypoint assigns identity from configuration, never from a client-provided source field. This is a deployment-controlled capability, not automatic sender discovery by Cloudflare. Alternative for shared entrypoints and other runtimes: an individual service credential issued and verified by Security Core; for a stronger model, proof-of-possession and request signing with the service's own key (separate from the JWT issuer key). Do not use one shared secret for all services.
 
-Każdy odbiorca egzekwuje allowlistę komponentów i operacji niezależnie od Routera. Zaufany adapter runtime, a nie publiczna metoda klasy potomnej, stanowi granicę wejściową. Uprawnienia z bindingu i JWT są przecinane z lokalną polityką, a nie sumowane. Chroniona operacja nie działa bez poświadczenia nawet przy bezpośrednim RPC.
+Each receiver enforces component and operation allowlists independently of the Router. A trusted runtime adapter, rather than a public subclass method, is the entry boundary. Binding and JWT permissions are intersected with local policy, not combined as a union. A protected operation requires a credential even through direct RPC.
 
-## Gateway: kontrola dostępu
+## Gateway access control
 
 ```text
 receive RPC
@@ -40,12 +40,12 @@ receive RPC
   return result to original caller; audit decision
 ```
 
-Gateway nie musi pytać Auth lub Security za każdym razem. Do operacji systemowych może wystarczyć zaufana tożsamość serwisu + lokalna allowlista. Dla operacji zależnych od użytkownika token skierowany do PostService nie wystarcza do D1Gateway. Proponowane warianty: preautoryzowane capability o ograniczonym zakresie dla Gatewaya wystawione wraz z główną decyzją; albo exchange/delegation on demand z kontrolą dozwolonego zakresu przez Auth i Security. Nie pozwól service samodzielnie rozszerzać scope. W MVP preferuj dedykowane entrypointy + wąskie operacje DB; gdy operacja wymaga kontekstu użytkownika, dodatkowo ograniczone capability. Szczegóły protokołu delegacji pozostają ADR do zatwierdzenia.
+A Gateway need not call Auth or Security every time. Trusted service identity plus a local allowlist may suffice for system operations. For user-dependent operations, a token addressed to PostService is insufficient for D1Gateway. Proposed variants: a preauthorized scoped Gateway capability issued with the main decision; or on-demand exchange/delegation with Auth and Security checking the permitted scope. Do not let a service expand scope on its own. Prefer dedicated entrypoints plus narrow DB operations in the MVP; add a restricted capability when user context is required. Delegation protocol details remain an ADR pending approval.
 
-## Unieważnianie, kolejka, replay
+## Revocation, queues and replay
 
-Lokalna walidacja podpisu nie wykrywa natychmiast unieważnionego JWT. Auth sprawdza sesję i revocation w Redis; odbiorcy opierają się o krótkie ważności lub opcjonalne online checks dla wrażliwych operacji. Poświadczenie wygasłe w kolejce nie może być automatycznie przedłużone: odrzuć lub ponownie autoryzuj z trwałego kontekstu zaufanego joba. Nie zapisuj surowego user tokenu w kolejce. Rozróżnij replay (bezpieczeństwo) i retry legalnego zadania (idempotencja); ponowienie autoryzowanego messageId nie może powtórzyć efektu biznesowego. Awaria Auth/Security/Redis przy chronionej operacji → fail-closed. Publiczne ścieżki bez tych zależności pozostają dostępne.
+Local signature validation does not detect revoked JWTs immediately. Auth checks sessions and revocation in Redis; receivers rely on short validity or optional online checks for sensitive operations. A credential that expires in a queue cannot be extended automatically: reject it or reauthorize from durable trusted job context. Do not store raw user tokens in a queue. Distinguish replay (security) from retry of a legitimate task (idempotency); retrying an authorized messageId must not repeat the business effect. Auth/Security/Redis failure for a protected operation means fail-closed. Public paths without those dependencies remain available.
 
-## Pozostałe granice
+## Other boundaries
 
-TLS/WSS, Origin, rate limiting, rozmiary, schematy, redakcja logów. Klucze wystawcy tylko w Secrets/odpowiednim magazynie kluczy; rozdziel klucze według środowiska. Rotacja i kompromitacja klucza wymaga procedury. Opcjonalne szyfrowanie payloadu później; nonce nigdy nie powtarza się dla tego samego klucza, również po hibernacji. Nie projektuj własnego protokołu kryptograficznego.
+TLS/WSS, Origin, rate limits, sizes, schemas and log redaction. Issuer keys belong only in Secrets/an appropriate key store; separate keys by environment. Key rotation and compromise require a procedure. Optional payload encryption comes later; a nonce must never repeat for the same key, including after hibernation. Do not design a custom cryptographic protocol.

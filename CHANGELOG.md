@@ -1,27 +1,30 @@
 # Changelog
 
-Projekt stosuje Semantic Versioning i tagi `vX.Y.Z`. Nie ma jeszcze zatwierdzonych ani opublikowanych wydań.
+The project follows Semantic Versioning and uses `vX.Y.Z` tags. There are no approved or published releases yet.
 
 ## Unreleased
 
-### Dodano
+### Added
 
-- Refactor 1a: nazwane moduły, barrel-only AST i porównanie eksportów publicznych.
-- Integracja PR #1 i #3 na osobnym branchu; rozwiązano cztery konflikty bez utraty kontroli CI.
-- Typowane zależności operacji, kontrakty tokenów, local/factory providers, scope/capabilities i cleanup.
-- Immutable modele wiadomości, oddzielne DTO, MessageFactory/JsonMessageCodec, scoped OperationClient i CommunicationManager.
-- Domenowe stałe, wyspecjalizowane wyjątki i walidatory odpowiedzialności; kontrole AST klas i kodów błędów.
-- Rzeczywiste adaptery Node HTTP i full duplex WebSocket ograniczone do loopback, z limitami i bez replay/retry.
-- Normatywny schemat publicznego JSON v1, językowo neutralne fixture’y i testy zgodności.
-- Lokalny benchmark walidacji/codec i 1/5/10 hopów, percentyle, CPU, pamięć i sampling alokacji; bez deklaracji regresji lub gotowości produkcyjnej.
+- Refactor 1a: named modules, barrel-only AST checks and public export comparison.
+- Integration of PR #1 and #3 on a separate branch; four conflicts resolved without losing CI checks.
+- Typed operation dependencies, token contracts, local/factory providers, scope/capabilities and cleanup.
+- Immutable message models, separate DTOs, MessageFactory/JsonMessageCodec, scoped OperationClient and CommunicationManager.
+- Domain constants, specialized exceptions and focused validators; AST checks for class ownership and error codes.
+- Real Node HTTP and full duplex WebSocket adapters restricted to loopback, with limits and no replay/retry.
+- Normative public JSON v1 schema, language-neutral fixtures and conformance tests.
+- Local validation/codec and 1/5/10-hop benchmark, percentiles, CPU, memory and allocation sampling; no regression or production readiness claims.
+- TypeScript reference implementation of stages 0–1: npm workspaces, strict build, validated JSON, immutable configuration, abstract classes, controlled dispatchers and replaceable in-memory adapters.
+- Public read/write example with inline responses, positive and negative tests, and ADR-001–004.
+- Initial `main` and `release` branches in `ajambor91/adamantum`, PR and Conventional Commit rules, status report and release approval process.
+- CI workflow, Core independence checks and a language-independent specification direction.
 
-- Referencyjną implementację TypeScript etapów 0–1: npm workspaces, strict build, walidowany JSON, immutable konfigurację, klasy abstrakcyjne, kontrolowane dispatchery i wymienne adaptery in-memory.
-- Publiczny przykład read/write z odpowiedzią inline, testy pozytywne i negatywne oraz ADR-001–004.
-- Początkowe branche `main` i `release` w `ajambor91/adamantum`, zasady PR i Conventional Commits, raport stanu i opis procesu zatwierdzania wydań.
-- Workflow CI, kontrolę niezależności core i kierunek rozwoju specyfikacji niezależnej od języka.
+### Changed
 
-### Zmiany niekompatybilne
+- Translate project documentation, handoffs, diagram labels and explanatory text into English; preserve API identifiers and intentional Unicode test vectors.
 
-- API 0.2.0: context.database i manifest dataAccess/database zastąpiono typowanymi dependencies i trzecim argumentem handlera. Testy zmigrowano bez usuwania scenariuszy; wire v1 bez zmian.
+### Breaking changes
 
-Publiczne API jest prototypowe; przyszłe zmiany kontraktów wymagają wpisu w tej sekcji. Zmiany pozostają w PR-ach do review, bez zatwierdzonego wydania.
+- API 0.2.0: context.database and manifest dataAccess/database are replaced by typed dependencies and the handler's third argument. Tests were migrated without removing scenarios; wire v1 is unchanged.
+
+The public API is a prototype; future contract changes require an entry in this section. Changes remain in PRs for review, without an approved release.

@@ -1,5 +1,5 @@
-# SDK przeglądarkowy — etap 4
+# Browser SDK — stage 4
 
-Zarezerwowany pakiet. W etapach 0–1 nie udostępnia implementacji ani eksportów runtime.
+Reserved package. Stages 0–1 provide no implementation or runtime exports.
 
-Obsługa WebSocket, korelacji, reconnect oraz sesji powstanie w etapie 4. Minimalny przykład uruchamia lokalny transport in-memory, bez przeglądarki i bez połączenia z chmurą.
+WebSocket, correlation, reconnect and session support will be implemented in stage 4. The minimal example runs a local in-memory transport, without a browser or cloud connection.

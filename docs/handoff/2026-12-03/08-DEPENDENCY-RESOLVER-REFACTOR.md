@@ -1,49 +1,50 @@
-# Adamantum — refaktoryzacja zależności operacji
+# Adamantum — operation dependency refactor
 
-**Data:** 2026-12-03 | **Repo:** https://github.com/ajambor91/adamantum  
-**Zadanie:** `refactor/operation-dependencies` | **Priorytet:** po refaktoryzacji struktury plików, przed rozbudową Cloudflare/D1/Gateway.
+**Date:** 2026-12-03 | **Repository:** https://github.com/ajambor91/adamantum
 
-## 1. Polecenie i cel
+**Task:** `refactor/operation-dependencies` | **Priority:** after the source structure refactor, before further Cloudflare/D1/Gateway development.
 
-Kontynuuj istniejący Core TypeScript. Nie twórz frameworka od nowa. Usuń specjalne traktowanie pojedynczej bazy danych w `RequestContext` i w mechanizmie rozwiązywania zależności. Operacja ma móc korzystać z zera, jednej lub wielu jawnie nazwanych zależności o różnych kontraktach: adapterów DB, cache, klientów innych usług, Gatewayów, connectorów, zegara, agentów AI czy lokalnych bibliotek. Core nie może zakładać, że wszystkie zależności są bazami danych lub zdalnymi komponentami.
+## 1. Instruction and goal
 
-Zachowaj architekturę message-driven, `AbstractComponent`, `AbstractService`, kontrolowany dispatcher, rejestr handlerów, izolację Core od platformy, opcjonalność modułów i zasady security. Nie implementuj przy okazji HTTP, WSS, Cloudflare, rzeczywistych brokerów, nowych runtime ani pełnego kontenera DI.
+Continue the existing TypeScript Core. Do not rebuild the framework. Remove special treatment of a single database in `RequestContext` and dependency resolution. An operation must be able to use zero, one or multiple explicitly named dependencies with different contracts: DB adapters, cache, service clients, Gateways, connectors, clock, AI agents or local libraries. Core must not assume all dependencies are databases or remote components.
 
-Ten dokument uzupełnia handoff `00–07` i aktualizuje kolejność prac: osobny etap **1c — generic operation dependencies** po uporządkowaniu źródeł i przed etapem 2. Jeśli istnieje już baseline B0–B2, zachowaj go i powtórz po zmianie; brak baseline nie uzasadnia wymyślania wyników.
+Preserve the message-driven architecture, `AbstractComponent`, `AbstractService`, controlled dispatcher, handler registry, platform-independent Core, optional modules and security rules. Do not implement HTTP, WSS, Cloudflare, real brokers, new runtimes or a full DI container as part of this task.
 
-## 2. Audyt przed zmianą
+This document extends handoff `00–07` and updates the work order: a separate **1c — generic operation dependencies** stage after source organization and before stage 2. If a B0–B2 baseline already exists, preserve it and repeat it after the change; a missing baseline does not justify invented results.
 
-- Przeczytaj `AGENTS.md`, `IMPLEMENTATION_STATUS.md`, roadmapę, ADR, handoff i aktualne pliki źródłowe. Sprawdź `git status`, aktualne branche i PR. Uwzględnij ewentualne zmiany dokonane od czasu sporządzenia dokumentu.
-- Zlokalizuj wszystkie użycia `RequestContext.database`, `AbstractDatabaseAdapter`, `dataAccess`, `dependencies`, `OperationDefinition`, `RegisteredHandler`, `ServiceDispatcher`, `OperationRegistry`, manifestów oraz fabryk composition root. Nazwy i ścieżki mogą być inne po wcześniejszym refaktorze.
-- Odtwórz stan testów z lockfile, `npm run check` i `npm run example` (lub aktualnych odpowiedników). Zapisz wyniki i commit. Nie zakładaj, że historyczne 47 testów jest aktualnym wynikiem.
-- Nie mieszaj tego zadania z mechanicznym rozbijaniem `index.ts`. Jeśli wcześniejszy PR nie jest ukończony, dokończ go osobno; respektuj zasady review i nie merge'uj samodzielnie. Nowa gałąź powinna bazować na zatwierdzonym aktualnym `main`.
+## 2. Pre-change audit
 
-## 3. Docelowy podział odpowiedzialności
+- Read `AGENTS.md`, `IMPLEMENTATION_STATUS.md`, roadmap, ADRs, handoff and current sources. Check `git status`, current branches and PRs. Account for changes made since this document was written.
+- Locate all uses of `RequestContext.database`, `AbstractDatabaseAdapter`, `dataAccess`, `dependencies`, `OperationDefinition`, `RegisteredHandler`, `ServiceDispatcher`, `OperationRegistry`, manifests and composition root factories. Names and paths may differ after earlier refactoring.
+- Reproduce test status from the lockfile, `npm run check` and `npm run example` (or current equivalents). Record results and commit. Do not assume the historical 47 tests are the current result.
+- Do not combine this task with mechanically splitting `index.ts`. If an earlier PR is incomplete, finish it separately; respect review rules and do not merge it yourself. A new branch should start from approved current `main`.
 
-| Element | Odpowiedzialność |
+## 3. Target responsibilities
+
+| Element | Responsibility |
 |---|---|
-| `RequestContext` | Metadane jednego wykonania; żadnych adapterów infrastrukturalnych |
-| `OperationDefinition` | Schemat wejścia/wyjścia, handler i typowany kontrakt wymaganych zależności |
-| Manifest operacji | Jawne dozwolone powiązania aliasów z zasobami oraz scope/capabilities |
-| `DependencyRegistry` | Zaufany rejestr dostawców/kontraktów i statycznych bindingów |
-| `DependencyResolver` | Walidacja deklaracji, rozwiązanie zależności i utworzenie ograniczonego zakresu dla operacji |
-| Provider | Dostarczenie implementacji zgodnej z kontraktem; lokalnej albo proxy |
-| `ServiceDispatcher` | Kontrola callera/polityki, walidacja, utworzenie scope, invoke, walidacja odpowiedzi |
-| Business handler | Wykonanie logiki z użyciem jawnych zależności, bez znajomości topology/deployment |
+| `RequestContext` | Metadata for one execution; no infrastructure adapters |
+| `OperationDefinition` | Input/output schema, handler and typed contract for required dependencies |
+| Operation manifest | Explicit allowed alias-to-resource bindings and scope/capabilities |
+| `DependencyRegistry` | Trusted provider/contract registry and static bindings |
+| `DependencyResolver` | Validate declarations, resolve dependencies and create a restricted operation scope |
+| Provider | Supply a contract-conforming implementation, local or proxy |
+| `ServiceDispatcher` | Caller/policy check, validation, scope creation, invocation, response validation |
+| Business handler | Execute logic using explicit dependencies, without topology/deployment knowledge |
 
-`RequestContext` pozostaje immutable per request. Usuń `database` z tego kontraktu docelowego; zachowaj istniejące metadane. Nie zastępuj pola przez `context.get(anyName)` ani przez `context.env` z pełną mapą bindingów.
+`RequestContext` remains immutable per request. Remove `database` from the target contract; retain existing metadata. Do not replace it with `context.get(anyName)` or `context.env` containing a full binding map.
 
-`AbstractDatabaseAdapter` i istniejące adaptery DB zostają; zmienia się sposób ich dostarczania. Nie zmieniaj przy okazji protokołu wiadomości na przesyłanie obiektów zależności. Zależności i tokeny DI są lokalne dla runtime, nie są częścią serializowanego envelope.
+Keep `AbstractDatabaseAdapter` and existing DB adapters; change how they are supplied. Do not change the message protocol to carry dependency objects. Dependencies and DI tokens are runtime-local, not part of the serialized envelope.
 
-## 4. Proponowane kontrakty TypeScript
+## 4. Proposed TypeScript contracts
 
-Poniższy kod to szkic API, nie implementacja gotowa do wklejenia. Dostosuj go do aktualnych typów `Schema`, `JsonValue`, `Env` i dispatchera. Zachowaj silne typowanie publicznego API; nie używaj `any` jako mechanizmu rozwiązania problemu.
+The following is an API sketch, not implementation ready to paste. Adapt it to current `Schema`, `JsonValue`, `Env` and dispatcher types. Keep the public API strongly typed; do not use `any` as the solution.
 
 ```ts
 export interface DependencyToken<T> {
   readonly id: string;
-  // Implementacja powinna powiązać T z tokenem na poziomie typów
-  // oraz posiadać rzeczywistą walidację kontraktu/capabilities w runtime.
+  // Bind T to the token at the type level and provide actual
+  // runtime validation of the contract/capabilities.
   readonly validate: (value: unknown) => value is T;
 }
 
@@ -75,17 +76,17 @@ export interface OperationDefinition<
 }
 ```
 
-Możesz zastosować prostsze generyki, jeśli zapewnią taką samą korelację alias → kontrakt → typ handlera i kontrolę runtime. Dla operacji bez zależności dopuszczalne `dependencies: {}`; opcjonalny skrót w API tylko jeśli jest jednoznaczny i bezpieczny. Utrzymaj łatwe rejestrowanie operacji, w tym handlery ignorujące trzeci argument.
+Simpler generics are acceptable if they preserve alias → contract → handler type correlation and runtime checks. `dependencies: {}` is valid for operations without dependencies; an optional API shorthand is acceptable only if unambiguous and safe. Keep operation registration simple, including handlers ignoring the third argument.
 
-Token reprezentuje kontrakt, a nie konkretną instancję lub credential. ID tokenu musi być jednoznaczne, wersjonowane tam, gdzie jest to potrzebne. Manifest i composition root muszą sprawdzić zgodność tokenu z dostawcą; TypeScript generic ani samo `instanceof` nie wystarczają do udowodnienia semantyki lub uprawnień. Walidator runtime jest zaufanym kodem, nie funkcją pobieraną z wiadomości klienta.
+A token represents a contract, not a specific instance or credential. Its ID must be unambiguous and versioned where needed. The manifest and composition root must check token/provider agreement; TypeScript generics or `instanceof` alone cannot prove semantics or permissions. Runtime validators are trusted code, not functions received in a client message.
 
-`RegisteredHandler` pozostaje ujednoliconą wewnętrzną reprezentacją. Powinien przechwycić deklaracje zależności oraz zwalidowane funkcje parse/invoke. Jeśli typy heterogenicznych handlerów wymagają erasure, ogranicz rzutowania do jednego dobrze opisanego wewnętrznego adaptera po walidacji. Nie pozwól na wywołanie niezaufanego handlera z przypadkowym obiektem deps. Preferuj kontrolowany pipeline, bez publicznych niezwalidowanych metod dispatch/invoke.
+`RegisteredHandler` remains a unified internal representation. It should capture dependency declarations and validated parse/invoke functions. If heterogeneous handler types require erasure, restrict casts to one well-documented internal adapter after validation. Do not allow untrusted handler invocation with an arbitrary deps object. Prefer a controlled pipeline without public unvalidated dispatch/invoke methods.
 
-## 5. Przykład docelowego użycia
+## 5. Target usage example
 
 ```ts
-// Tokeny tworzone/rejestrowane przez zaufany kod aplikacji.
-// ordersDbToken i auditDbToken mogą używać tego samego kontraktu DB.
+// Tokens are created/registered by trusted application code.
+// ordersDbToken and auditDbToken may share the same DB contract.
 this.defineOperation({
   operation: 'orders.read',
   version: 1,
@@ -98,22 +99,22 @@ this.defineOperation({
   },
   handler: async (input, context, deps) => {
     const order = await deps.ordersDb.execute('orders.read', input);
-    // Waliduj/typizuj wynik adaptera zgodnie z kontraktem domenowym.
+    // Validate/type the adapter result according to the domain contract.
     await deps.auditDb.execute('audit.write', {
       messageId: context.messageId,
     });
-    // Klient innego serwisu udostępnia tylko dozwolony kontrakt.
-    // Konkretna sygnatura zależy od przyszłego ServiceClient.
+    // Another service's client exposes only the allowed contract.
+    // Its exact signature depends on the future ServiceClient.
     return orderResponseSchema.parse(order);
   },
 });
 ```
 
-Przykład ilustruje wiele baz i klienta usługi; nie narzuca API przyszłego klienta ani transakcji między bazami. Test niebazodanowy na tym etapie może użyć zwykłego lokalnego obiektu z metodą, bez implementowania pełnego ServiceClient.
+The example illustrates multiple databases and a service client; it mandates neither the future client API nor cross-database transactions. A non-database test at this stage may use an ordinary local object with a method, without implementing a full ServiceClient.
 
-## 6. Manifest i providerzy
+## 6. Manifest and providers
 
-Przykładowy kształt konfiguracji (pseudokonfiguracja, nie istniejący format):
+Example configuration shape (pseudoconfiguration, not an existing format):
 
 ```yaml
 operations:
@@ -142,30 +143,30 @@ operations:
     dependencies: {}
 ```
 
-Zachowaj istniejący klucz `(destination, operation, version)` i pozostałe polityki (access, signing, transport, delivery, persistence, response, allowedCallers itd.). Nie wprowadzaj drugiego niezależnego źródła prawdy. Deklaracja w kodzie określa oczekiwane aliasy/kontrakty, manifest przypisuje im zatwierdzone bindingi, a composition root dostarcza implementacje. Waliduj zgodność wszystkich trzech warstw.
+Retain the existing `(destination, operation, version)` key and other policies (access, signing, transport, delivery, persistence, response, allowedCallers, etc.). Do not introduce a second independent source of truth. Code declarations define expected aliases/contracts, the manifest assigns approved bindings, and the composition root supplies implementations. Validate agreement across all three layers.
 
-Na tym etapie wystarczy provider lokalny/in-memory i prosty resolver. Opcjonalnie proxy testowe o tym samym kontrakcie, jeśli nie wymaga budowania nowego subsystemu. Docelowi providerzy `Gateway`, `Service`, `External`, `Agent` pozostają rozszerzeniami, nie pustymi atrapami reklamowanymi jako działające API. Provider nie musi być komponentem sieciowym ani rozszerzać `AbstractComponent`. Stosuj Strategy i Adapter; preferuj małe klasy/interfejsy i kompozycję zamiast mnożenia abstrakcji.
+A local/in-memory provider and simple resolver suffice at this stage. Optionally add a test proxy with the same contract if it requires no new subsystem. Target `Gateway`, `Service`, `External`, `Agent` providers remain extensions, not empty stubs advertised as working API. A provider need not be a network component or extend `AbstractComponent`. Use Strategy and Adapter; prefer small classes/interfaces and composition over multiplying abstractions.
 
-## 7. Lifecycle i bezpieczeństwo — wymagane
+## 7. Required lifecycle and security
 
-1. Composition root buduje zamknięty rejestr lokalnych zasobów i providerów; snapshot konfiguracji jest immutable. Nie pozwól klientowi wskazać bindingu, aliasu, providera, URL, uprawnień lub kontraktu przez envelope.
-2. Podczas startu waliduj wymagane aliasy, brak nadmiarowych deklaracji, nieznane bindingi, zgodność kontraktów/capabilities, nieobsługiwane typy providerów i polityki. Odrzucaj niepoprawne lub niejednoznaczne dane fail-closed. Rozróżnij walidację konfiguracji od chwilowej niedostępności rzeczywistej usługi.
-3. Dispatcher sprawdza poprawność koperty, deadline/hop, caller identity i politykę operacji przed uzyskaniem request-scoped dostępu lub wywołaniem zależności. Zachowaj walidację wejścia i wyjścia oraz sanitizację błędów. Chronione operacje nadal odrzucaj, jeśli brak implementacji auth.
-4. Wstrzykuj tylko aliasy i dozwolone funkcje dla danej operacji. Samo ukrycie pozostałych aliasów nie egzekwuje uprawnień wewnątrz adaptera. Przykład: przy `allowedOperations: [orders.read]` facade DB musi odrzucić `orders.delete`, zanim wywoła surowy adapter. Klient usługi/Gateway musi egzekwować docelowy scope również po stronie odbiorcy, gdy powstanie integracja zdalna.
-5. Do handlera nie przekazuj globalnego rejestru, pełnego Env, sekretów platformowych, surowych bindingów ani zdolności samodzielnej eskalacji scope. Nie zamrażaj głęboko żywych połączeń/adapterów; zamroź kontener zależności i stosuj ograniczone fasady. `Object.freeze` nie gwarantuje bezpieczeństwa metod adaptera.
-6. Scope twórz osobno dla każdego wywołania. Bezstanowe adaptery/pule mogą być współdzielone w runtime, ale kontekst użytkownika, decyzje i delegowane credentials nie mogą wyciekać między requestami. Jeśli provider wymaga cleanup, wykonaj go także po błędzie; nie zwalniaj globalnej puli po każdym request. Nie dodawaj skomplikowanego lifecycle, jeśli nie jest wymagany przez pierwsze adaptery.
-7. Bezpieczeństwo dotyczy kontrolowanej ścieżki runtime. Kod podklasy działający w tym samym procesie może mieć inne uprawnienia wynikające z hosta; DI nie stanowi sandboxa. Prawdziwa izolacja niezaufanego kodu wymaga oddzielnych granic wykonania i ograniczeń zasobów.
-8. Błędy konfiguracji i błędy wykonania mapuj do istniejących `FrameworkError`/kodów; nie zwracaj sekretów, nazw prywatnych bindingów ani wewnętrznych wyjątków klientowi. Nie wprowadzaj automatycznego retry skutków ubocznych. Timeout nadal nie oznacza rollbacku.
+1. The composition root builds a closed registry of local resources and providers; the configuration snapshot is immutable. Do not let a client choose a binding, alias, provider, URL, permission or contract through the envelope.
+2. At startup, validate required aliases, absence of extra declarations, unknown bindings, contract/capability agreement, unsupported provider types and policies. Reject invalid or ambiguous data fail-closed. Distinguish configuration validation from temporary unavailability of a real service.
+3. The dispatcher checks envelope validity, deadline/hops, caller identity and operation policy before acquiring request-scoped access or invoking dependencies. Preserve input/output validation and error sanitization. Continue rejecting protected operations when auth is not implemented.
+4. Inject only the aliases and permitted functions for the operation. Merely hiding other aliases does not enforce permissions within an adapter. Example: with `allowedOperations: [orders.read]`, the DB facade must reject `orders.delete` before invoking the raw adapter. A service/Gateway client must also enforce target scope at the receiver when remote integration exists.
+5. Do not pass a global registry, full Env, platform secrets, raw bindings or scope escalation capabilities to handlers. Do not deeply freeze live connections/adapters; freeze the dependency container and use restricted facades. `Object.freeze` does not guarantee adapter method security.
+6. Create a separate scope per invocation. Stateless adapters/pools may be shared within the runtime, but user context, decisions and delegated credentials must not leak between requests. If a provider needs cleanup, run it after errors too; do not release a global pool after every request. Do not add complex lifecycle machinery unless initial adapters require it.
+7. Security applies to the controlled runtime path. Subclass code in the same process may have other host permissions; DI is not a sandbox. Real isolation of untrusted code requires separate execution boundaries and resource limits.
+8. Map configuration and execution failures to existing `FrameworkError`/codes; do not return secrets, private binding names or internal exceptions to clients. Do not introduce automatic side-effect retries. Timeout still does not imply rollback.
 
-## 8. Migracja istniejącego kodu
+## 8. Existing code migration
 
-- Usuń specjalizację DB z `RequestContext`, `ServiceDispatcher` i `RegisteredHandler` tam, gdzie dotyczy wstrzykiwania zasobów. Zachowaj mechanizm `WeakMap`/snapshot rejestru oraz prywatny endpoint dispatch.
-- Zastąp `dataAccess: none/direct/gateway` ujednoliconymi deklaracjami zależności operacji. Nie mieszaj ich z `delivery`, `transport` i `persistence`: tryb dostępu dotyczy każdej zależności, nie całej operacji. Persistence wiadomości pozostaje osobną polityką.
-- Zweryfikuj istniejące pole `dependencies` komponentu: jeśli opisuje topologię/bindingi, nie przeciążaj go nową semantyką bez rozróżnienia scope. Zachowaj walidację grafu infrastrukturalnego; nie traktuj wszystkich zależności lokalnych jako krawędzi sieciowych. Nie znosimy ochrony przed zapętleniem wiadomości.
-- Zmigruj in-memory adapter, przykładowy `RecordService`, factory/runtime i testy. Istniejące `records.read`/`records.write` powinny dawać ten sam wynik; klient nie powinien zmieniać sposobu wywołania. Bez zmian envelope, adresowania, korelacji i publicznych schematów odpowiedzi.
-- To zamierzona zmiana API autora handlera i manifestu, nie czysto mechaniczny refactor. Ponieważ framework jest wczesny, preferuj jedną spójną migrację zamiast utrzymywania dwóch stałych ścieżek. Sprawdź deklarowaną wersję/SemVer i konsumentów; jeśli wymagany jest okres zgodności, zaproponuj jawny tymczasowy adapter migracyjny z testem i planem usunięcia. Nigdy cichy fallback do szerszych uprawnień.
+- Remove DB specialization from `RequestContext`, `ServiceDispatcher` and `RegisteredHandler` where it concerns resource injection. Preserve the `WeakMap`/registry snapshot mechanism and private dispatch endpoint.
+- Replace `dataAccess: none/direct/gateway` with uniform operation dependency declarations. Keep them separate from `delivery`, `transport` and `persistence`: access mode applies per dependency, not per operation. Message persistence remains a separate policy.
+- Inspect the existing component `dependencies` field: if it describes topology/bindings, do not overload it with new semantics without distinguishing scope. Preserve infrastructure graph validation; do not treat all local dependencies as network edges. Message loop protection remains required.
+- Migrate the in-memory adapter, example `RecordService`, factory/runtime and tests. Existing `records.read`/`records.write` should produce the same results; clients should not change how they invoke them. No changes to the envelope, addressing, correlation or public response schemas.
+- This is an intentional handler-author and manifest API change, not a purely mechanical refactor. As the framework is early, prefer one coherent migration over two permanent paths. Check the declared version/SemVer and consumers; if a compatibility period is required, propose an explicit temporary migration adapter with tests and a removal plan. Never silently fall back to broader permissions.
 
-## 9. Struktura plików (propozycja)
+## 9. Proposed file structure
 
 ```text
 core/
@@ -184,32 +185,32 @@ core/
     DependencyResolver.ts
     DependencyScope.ts
     index.ts
-  persistence/                 # istniejące abstrakcje DB pozostają
+  persistence/                 # retain existing DB abstractions
 adapters/
-  in-memory/                   # lokalne implementacje i fixtures
+  in-memory/                   # local implementations and fixtures
 ```
 
-Nie twórz osobnego pliku dla każdego trivial helpera, jeśli to pogarsza czytelność. Istotne klasy i kontrakty osobno; `index.ts` wyłącznie eksporty, wewnętrzne importy bez zbędnych barrel/cykli. Nie eksportuj publicznie rejestru handlerów, privileged resolvera ani fabryk endpointów przeznaczonych dla zaufanego runtime. Weryfikuj package exports. Nazwy klas są propozycją, dostosuj do aktualnego stylu projektu.
+Do not create a file for every trivial helper if readability suffers. Significant classes and contracts are separate; `index.ts` only exports, and internal imports avoid unnecessary barrels/cycles. Do not publicly export the handler registry, privileged resolver or endpoint factories intended for trusted runtime. Verify package exports. Class names are proposals; adapt them to the project's current style.
 
-## 10. Testy akceptacyjne i Definition of Done
+## 10. Acceptance tests and Definition of Done
 
-- [ ] Operacja bez zależności działa w minimalnym profilu; nie wymaga DB, rejestracji providera ani dodatkowego zewnętrznego serwisu.
-- [ ] Jedna operacja otrzymuje dwie niezależne instancje tego samego kontraktu DB pod różnymi aliasami; odczyt/zapis trafia do właściwej instancji.
-- [ ] Operacja korzysta z lokalnej zależności niebazodanowej, np. klienta testowej usługi; Core nie wymaga importu jej konkretnej implementacji.
-- [ ] Wymiana implementacji tego samego kontraktu w composition root nie zmienia handlera ani wiadomości klienta.
-- [ ] Compile-time: nieznany alias lub błędny typ zależności handlera powoduje błąd TypeScript (np. kontrolowane testy `@ts-expect-error`).
-- [ ] Runtime: brak wymaganego aliasu, dodatkowy alias, duplikaty w formacie, w którym są wykrywalne, błędny kontrakt, nieznany provider/binding i niezgodne capabilities są odrzucane. Nie deklaruj wykrywania duplikatów, które parser utracił przed walidacją.
-- [ ] Operacje tej samej klasy otrzymują różne scope; `health.check` nie otrzymuje DB, a `orders.read` nie otrzymuje niedozwolonego klienta. Próba wykonania niedozwolonej komendy przez dozwoloną fasadę jest odrzucana bez efektu ubocznego.
-- [ ] Klient nie może podmienić bindingu, providera, zależności, tożsamości ani polityki przez wiadomość; nieautoryzowany request nie uruchamia handlera ani request-scoped providera.
-- [ ] Współbieżne żądania nie współdzielą kontekstu lub delegowanych uprawnień; test cleanup, jeśli provider ma zasoby request-scoped.
-- [ ] Testy niepoprawnego input/output, duplikatów handlerów, deadline, korelacji, sanitizacji błędów i ochrony dispatchera zachowane. Nie osłabiaj dotychczasowych testów dla zielonego CI.
-- [ ] `npm run check`, `npm run example`, testy independence Core i wszystkie nowe testy faktycznie wykonane; wyniki i ograniczenia udokumentowane. Jeśli nie można uruchomić testu, opisz powód.
-- [ ] Zaktualizowane README, dokumentacja service/dependencies/config, manifesty, ADR, specyfikacja, acceptance matrix, `ROADMAP.md`, `CHANGELOG.md`, `IMPLEMENTATION_STATUS.md` i ewentualne benchmark fixtures; przykłady zgodne z nowym API.
+- [ ] An operation without dependencies works in the minimal profile; it needs no DB, provider registration or additional external service.
+- [ ] One operation receives two independent instances of the same DB contract under different aliases; reads/writes reach the correct instance.
+- [ ] An operation uses a local non-database dependency, for example a test service client; Core does not import its concrete implementation.
+- [ ] Replacing an implementation of the same contract in the composition root changes neither handler nor client message.
+- [ ] Compile-time: an unknown alias or incorrect handler dependency type causes a TypeScript error (for example controlled `@ts-expect-error` tests).
+- [ ] Runtime: missing required aliases, extra aliases, duplicates in formats that preserve them, incorrect contracts, unknown providers/bindings and incompatible capabilities are rejected. Do not claim to detect duplicates lost by the parser before validation.
+- [ ] Operations of the same class receive different scopes; `health.check` gets no DB, and `orders.read` gets no forbidden client. A forbidden command through an allowed facade is rejected without side effects.
+- [ ] A client cannot replace bindings, providers, dependencies, identity or policy through a message; unauthorized requests invoke neither handler nor request-scoped provider.
+- [ ] Concurrent requests share neither context nor delegated permissions; cleanup is tested if the provider owns request-scoped resources.
+- [ ] Invalid input/output, duplicate handler, deadline, correlation, error sanitization and dispatcher protection tests are retained. Do not weaken existing tests to obtain green CI.
+- [ ] `npm run check`, `npm run example`, Core independence and all new tests actually executed; results and limitations documented. Explain why any test cannot run.
+- [ ] README, service/dependencies/config documentation, manifests, ADRs, specification, acceptance matrix, `ROADMAP.md`, `CHANGELOG.md`, `IMPLEMENTATION_STATUS.md` and applicable benchmark fixtures updated; examples match the new API.
 
-## 11. Git i raport dla kolejnego agenta
+## 11. Git and next-agent report
 
-Zastosuj istniejące reguły governance. Osobny branch `refactor/operation-dependencies` (lub zgodna nazwa), logiczne Conventional Commits, push i PR do `main` po kontroli sekretów. Nie pushuj bezpośrednio do main/release, nie force-pushuj, nie merge'uj i nie publikuj/deployuj automatycznie. Jeśli wcześniejszy PR blokuje rozpoczęcie, zachowaj stan i jasno opisz zależność zamiast wprowadzać konfliktujące zmiany.
+Follow existing governance rules. Use a separate `refactor/operation-dependencies` branch (or conforming name), logical Conventional Commits, push and PR to `main` after secret checks. Do not push directly to main/release, force push, merge, publish or deploy automatically. If an earlier PR blocks the start, preserve state and clearly describe the dependency rather than introducing conflicting changes.
 
-Raport końcowy: lista zmian kontraktów, konkretne przykłady przed/po, decyzje dotyczące scope i migracji, wykonane polecenia z wynikiem, ewentualne regresje pomiarów, commit/branch/PR, otwarte problemy i dokładny kolejny krok. Aktualizuj `IMPLEMENTATION_STATUS.md` także w trakcie, aby następny agent mógł wznowić pracę po wyczerpaniu tokenów.
+Final report: contract changes, concrete before/after examples, scope and migration decisions, executed commands and results, any measurement regressions, commit/branch/PR, open issues and exact next step. Update `IMPLEMENTATION_STATUS.md` during work too, so another agent can resume after token exhaustion.
 
-**Kryterium architektoniczne:** handler deklaruje, czego potrzebuje, i wykonuje swoją operację; runtime decyduje, jak i skąd dostarczyć te zasoby w ramach zaufanej polityki. Baza danych nie jest specjalnym przypadkiem Core. Nie zmieniaj filozofii Adamantum.
+**Architectural criterion:** a handler declares what it needs and performs its operation; runtime decides how and where to supply those resources under trusted policy. A database is not a special case in Core. Do not change Adamantum's philosophy.

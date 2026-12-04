@@ -1,16 +1,16 @@
-# Rozwój Adamantum
+# Contributing to Adamantum
 
-Przed zmianami przeczytaj [AGENTS.md](AGENTS.md), [stan implementacji](IMPLEMENTATION_STATUS.md) i właściwe specyfikacje. Framework jest wczesnym prototypem referencyjnym; nie jest wydaniem produkcyjnym. Nie wdrażaj chmury i nie publikuj pakietów w ramach testów.
+Before making changes, read [AGENTS.md](AGENTS.md), the [implementation status](IMPLEMENTATION_STATUS.md) and the relevant specifications. The framework is an early reference prototype, not a production release. Do not deploy cloud resources or publish packages as part of tests.
 
-## Branche i Pull Requesty
+## Branches and Pull Requests
 
-`main` integruje przetestowany kod; `release` wskazuje zatwierdzone wydania. Obecny `release` jest tylko inicjalnym snapshotem etapów 0–1, bez tagu wydania. Każde zadanie rozpoczynaj z aktualnego `main` na branchu `feature/*`, `fix/*`, `refactor/*`, `docs/*`, `experiment/*` lub `chore/*`. Zależne PR-y mogą być integrowane w branchu roboczym z zachowaniem historii; opisuj zależność w PR. Nie merge'uj samodzielnie do chronionych branchy.
+`main` integrates tested code; `release` points to approved releases. The current `release` is only an initial stages 0–1 snapshot, without a release tag. Start each task from current `main` on a `feature/*`, `fix/*`, `refactor/*`, `docs/*`, `experiment/*` or `chore/*` branch. Dependent PRs may be integrated on a working branch while preserving history; describe the dependency in the PR. Do not merge into protected branches yourself.
 
-Commituj logiczne jednostki zgodnie z Conventional Commits, np. `feat(transport): add bounded peer channel`. Pushuj branche robocze również w trakcie pracy. PR do `main` ma wyjaśniać zachowanie, zakres, decyzje, wyniki testów i ograniczenia. Nie używaj force push i nie usuwaj zmian użytkownika.
+Commit logical units using Conventional Commits, for example `feat(transport): add bounded peer channel`. Push working branches during development as well. A PR to `main` should explain behavior, scope, decisions, test results and limitations. Do not force push or remove user changes.
 
-Właściciel upoważnił agentów do commitów, pushowania i tworzenia PR-ów w `ajambor91/adamantum`. Jeżeli lokalny Git nie ma poświadczeń, można użyć autoryzowanego konektora GitHub do publikacji commitów i następnie pobrać je przez `git fetch`. Nie kopiuj tokenów z konektora. Zachowaj stare referencje i sprawdź identyczność opublikowanego drzewa przed synchronizacją lokalnego brancha.
+The owner authorizes agents to commit, push and create PRs in `ajambor91/adamantum`. If local Git has no credentials, use the authorized GitHub connector to publish commits, then retrieve them with `git fetch`. Do not copy tokens from the connector. Preserve old references and verify that the published tree is identical before synchronizing the local branch.
 
-## Weryfikacja
+## Verification
 
 ```sh
 npm ci
@@ -18,38 +18,37 @@ npm run check
 npm run example
 ```
 
-CI oddzielnie uruchamia instalację z lockfile, lint, strict typecheck, build, niezależność core, testy jednostkowe, integracyjne i end-to-end oraz minimalny przykład. Wszystkie istniejące testy muszą pozostać przypisane do grupy. Szczegóły zakresu: [macierz akceptacyjna](tests/acceptance.md). Nigdy nie deklaruj testu jako wykonanego na podstawie samego istnienia skryptu lub workflow.
+CI separately runs lockfile installation, lint, strict typecheck, build, Core independence, unit, integration and end-to-end tests, and the minimal example. Every existing test must remain assigned to a group. Scope details: [acceptance matrix](tests/acceptance.md). Never report a test as executed merely because a script or workflow exists.
 
-Core nie importuje adapterów, typów platformowych ani SDK infrastruktury. Publiczne API korzysta z dziedziczenia; runtime, transport i persistence są komponowane. Każdy odbiorca egzekwuje zaufaną politykę niezależnie od routera. Nowe zależności przypinaj lockfile; wymagane bindingi deklaruj jawnie. Testuj odrzucenia przed skutkami ubocznymi.
+Core must not import adapters, platform types or infrastructure SDKs. The public API uses inheritance; runtime, transport and persistence use composition. Each receiver enforces trusted policy independently of the router. Pin new dependencies in the lockfile; declare required bindings explicitly. Test rejections before side effects.
 
-Przed pushem sprawdź diff i publikowaną historię pod kątem sekretów. `.env`, klucze, poświadczenia i lokalne dane narzędzi nie należą do repozytorium. Dopasowanie skanera wymaga oceny; nigdy nie umieszczaj znalezionej wartości w logu lub PR.
+Before pushing, inspect the diff and published history for secrets. `.env`, keys, credentials and local tool data do not belong in the repository. Evaluate scanner matches; never put a discovered value in logs or a PR.
 
-## Ochrona branchy — konfiguracja właściciela
+## Branch protection — owner configuration
 
-Po pierwszym przebiegu CI ustaw oddzielne reguły dla `main` i `release` w Settings → Branches lub Rulesets:
+After the first CI run, configure separate rules for `main` and `release` in Settings → Branches or Rulesets:
 
-- Wymagany Pull Request, co najmniej jedna akceptacja review i rozwiązane dyskusje.
-- Wymagane oba statusy `verify (22.13.0)` oraz `verify (26.10.0)` z workflow `CI`; branch musi być aktualny względem celu.
-- Zakazane force push i usuwanie branchy; reguły obejmują administratorów, bez automatycznych wyjątków dla agentów.
-- Nie wymagaj linear history, dopóki przyjęty proces dopuszcza zwykłe merge commity zależnych branchy.
+- Require a Pull Request, at least one approved review and resolved discussions.
+- Require both `verify (22.13.0)` and `verify (26.10.0)` statuses from the `CI` workflow; the branch must be up to date with its target.
+- Prohibit force pushes and branch deletion; apply rules to administrators without automatic agent exemptions.
+- Do not require linear history while the accepted process allows ordinary merge commits for dependent branches.
 
-Konektor GitHub w tej sesji udostępniał publikację kodu, ale nie zmianę reguł administracyjnych. Przeglądarka administracyjna była niedostępna. **Reguł zdalnych jeszcze nie skonfigurowano**; powyższy opis nie jest dowodem ich włączenia. Agenci stosują zakaz bezpośrednich zmian `main`/`release` niezależnie od stanu zabezpieczeń serwera.
+The GitHub connector in this session supported code publication, but not administrative rule changes. The administrative browser was unavailable. **Remote rules have not yet been configured**; the description above is not evidence that they are enabled. Agents follow the prohibition on direct `main`/`release` changes regardless of server protection settings.
 
-## Wersjonowanie i przekazanie pracy
+## Versioning and handoff
 
-Stosuj Semantic Versioning. Zmiany zapisuj pod `Unreleased` w [CHANGELOG.md](CHANGELOG.md), z informacją o ewentualnej niekompatybilności. Aktywne pakiety referencyjne mają wersję API `0.2.0`; zarezerwowane workspace zachowują wersję początkową. Nie jest to opublikowane wydanie. Aktualizacja `release` i utworzenie tagu `vX.Y.Z` wymagają odrębnego zatwierdzenia przez właściciela po testach kodu z `main`.
+Use Semantic Versioning. Record changes under `Unreleased` in [CHANGELOG.md](CHANGELOG.md), noting any incompatibilities. Active reference packages use API version `0.2.0`; reserved workspaces retain their initial version. This is not a published release. Updating `release` and creating a `vX.Y.Z` tag require separate owner approval after testing the code on `main`.
 
-Na koniec sesji aktualizuj [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md). ADR i specyfikacje pozostają źródłami decyzji i kontraktów; raport przechowuje tylko rzeczywisty stan oraz następny krok.
+At the end of a session, update [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md). ADRs and specifications remain the sources of decisions and contracts; the report records only actual status and the next step.
 
-## Obowiązkowe standardy implementacji
+## Mandatory implementation standards
 
-Stosuj zasady obiektowe i domenowe stałe z AGENTS oraz docs/CODE_STRUCTURE. Kod błędu jest kontraktem wire; diagnostyki nie wolno kopiować do odpowiedzi. Modele wiadomości i DTO są oddzielne. Typowane zależności handlera wymagają runtime walidacji i scope; tokeny są zaufanym kodem. Zmiany API 0.2 (context.database → deps) są jawne w changelog i przewodniku migracji. Przed PR uruchom wszystkie kontrole struktury, grafu, typu, testów i przykładów.
+Follow the object-oriented and domain constant rules in AGENTS and docs/CODE_STRUCTURE. An error code is a wire contract; diagnostics must never be copied into a response. Message models and DTOs are separate. Typed handler dependencies require runtime validation and scope; tokens are trusted code. API 0.2 changes (context.database → deps) are explicit in the changelog and migration guide. Before a PR, run all structure, graph, type, test and example checks.
 
+## Communication and reproducible measurements
 
-## Komunikacja i powtarzalność pomiarów
+Test HTTP/WS on real local listeners with separate composition roots. The sandbox must allow listen; do not replace these tests with mocks or skips. Do not expose the loopback profile in a public deployment. Schemas and fixtures in `specification/` must remain consistent with runtime validators; byte samples are not cryptographic canonicalization.
 
-HTTP/WS testujemy na rzeczywistych lokalnych listenerach, przy osobnych composition roots. Sandbox musi zezwalać na listen; nie zastępuj takich testów mockiem ani skipem. Nie wynoś profilu loopback do publicznego deploymentu. Schemat i fixture’y w `specification/` muszą pozostać zgodne z walidatorami runtime; byte samples nie są kanonikalizacją kryptograficzną.
+`npm run benchmark` writes JSON/CSV with Node version, a source fingerprint, sample counts, percentiles and CPU/memory costs. Preserve previous results when comparing runs. Report heap/RSS deltas and allocation sampling according to their limitations. Do not treat raw-domain and the full runtime as semantically equivalent paths or remove validation to improve results. The benchmark is not a CI gate.
 
-`npm run benchmark` zapisuje JSON/CSV z wersją Node, fingerprintem źródeł, liczbą próbek, percentylami i kosztami CPU/pamięci. Zachowuj poprzednie wyniki przy porównaniach. Deltas heap/RSS i sampling alokacji raportuj zgodnie z ich ograniczeniami. Nie porównuj raw-domain z pełnym runtime jako równoważnych semantycznie ścieżek i nie usuwaj walidacji dla lepszego wyniku. Benchmark nie jest bramką CI.
-
-Klasy/DTO/kontrakty mają nazwane pliki, indexy tylko re-exports, importy wewnętrzne prowadzą bezpośrednio do modułów. Współdzielone wartości semantyczne trzymaj w domenowych runtime constants; bez globalnego worka stałych. Rozdziel diagnostykę wyjątków od bezpiecznej odpowiedzi. Modele wiadomości nie są wire DTO. AST, ESLint i checker Core uzupełniają review odpowiedzialności i uprawnień; nie zastępują go.
+Classes/DTOs/contracts use named files, indexes only re-export, and internal imports point directly to modules. Keep shared semantic values in domain runtime constants, without a global collection. Separate exception diagnostics from safe responses. Message models are not wire DTOs. AST, ESLint and the Core checker complement responsibility and permission reviews; they do not replace them.

@@ -1,60 +1,60 @@
-# Instrukcje dla agenta implementującego Adamantum
+# Instructions for agents implementing Adamantum
 
-## Handoff i aktualny priorytet
+## Handoff and current priority
 
-Przeczytaj [handoff 2026-12-03](docs/handoff/2026-12-03/00-START-HERE.md), w szczególności pliki 01, 08 i 09. Najpierw refactor źródeł bez zmian zachowania; po jego akceptacji osobny refactor zależności operacji, potem komunikacja komponentów i realne transporty. Dalsza rozbudowa Cloudflare jest odłożona; istniejący branch zachowaj. Nie mieszaj tych zadań w jednym PR. Bieżące wyniki i dokładny następny krok zapisuj w IMPLEMENTATION_STATUS.md. Do czasu integracji governance stosuj zasady Git przekazane przez właściciela: osobny branch z aktualnego main, Conventional Commits, push i PR bez automatycznego merge, bez bezpośrednich zmian main/release i bez force push.
+Read the [2026-12-03 handoff](docs/handoff/2026-12-03/00-START-HERE.md), especially files 01, 08 and 09. First refactor sources without changing behavior; after acceptance, refactor operation dependencies separately, then implement component communication and real transports. Further Cloudflare development is deferred; preserve its existing branch. Do not combine these tasks in one PR. Record current results and the exact next step in IMPLEMENTATION_STATUS.md. Until governance is integrated, follow the owner's Git rules: a separate branch from current main, Conventional Commits, push and PR without automatic merge, no direct changes to main/release and no force push.
 
-## Cel i ograniczenia
+## Goal and constraints
 
-Implementuj framework, nie CMS. TypeScript jest pierwszą implementacją referencyjną; docelowa specyfikacja jest niezależna od języka. CMS jest przyszłą aplikacją referencyjną. Czytaj README, IMPLEMENTATION_STATUS.md, docs i specyfikacje modułów przed zmianami. Dokumenty opisują również przyszłe funkcje; nie przedstawiaj pseudokodu jako działającej implementacji. Nie wdrażaj niczego do chmury i nie twórz zasobów płatnych bez osobnego polecenia. Zgoda na pracę z Git dotyczy wyłącznie repozytorium https://github.com/ajambor91/adamantum; nie zmieniaj innych repozytoriów.
+Implement the framework, not a CMS. TypeScript is the first reference implementation; the target specification is language independent. A CMS will be a future reference application. Read README, IMPLEMENTATION_STATUS.md, docs and module specifications before making changes. Documents also describe future features; do not present pseudocode as working implementation. Do not deploy anything to the cloud or create paid resources without a separate instruction. Git authorization applies only to https://github.com/ajambor91/adamantum; do not change other repositories.
 
-## Reguły obowiązkowe
+## Mandatory rules
 
-- Core niezależny od Cloudflare, Node, Redis SDK i konkretnej bazy; platformowe typy i biblioteki tylko w adapterach/integracjach. Klasy wygodne dla użytkownika mogą być eksportowane z pakietów integracyjnych.
-- Dziedziczenie dla publicznego API frameworka; kompozycja dla transportu, konfiguracji, kryptografii, persistence i runtime. Bez wielodziedziczenia, bez zależności cyklicznych.
-- Zaufany adapter runtime wywołuje kontrolowany dispatcher. Nie eksportuj niechronionych metod biznesowych klasy potomnej przez RPC; TypeScript nie daje gwarancji `final` w runtime.
-- Każdy komponent ma typowany, walidowany Env i immutable Config; nie przechowuj kontekstu requestu ani uprawnień użytkownika w singletonie.
-- Moduły opcjonalne. Minimalna aplikacja działa bez Auth, SecurityService, Redis, kolejki, DO, Gateway i osobnego Egress, jeśli skonfigurowano świadomie publiczne operacje oraz transport. Brak modułu wymaganego przez operację = błąd konfiguracji lub odmowa, nigdy cichy bypass.
-- Decyzja o auth, adapterze i ścieżce DB należy do zaufanej konfiguracji operacji, nie do klienta. Wiadomość tylko identyfikuje operację; może zawierać preferencje, które nie osłabiają polityki.
-- W pełnym profilu tylko Auth ma bezpośredni dostęp do Redis bezpieczeństwa, RedisGateway posiada własny ograniczony dostęp do przestrzeni aplikacyjnych; D1Gateway pośredniczy w dostępie do baz. W profilu direct D1 binding może mieć sam serwis. Auth nie wystawia JWT i nie posiada kluczy podpisujących wystawcy.
-- Nie implementuj własnych prymitywów kryptograficznych. Użyj sprawdzonej biblioteki JOSE / Web Crypto w adapterze. Zawsze weryfikuj typ tokenu, algorytm, issuer, audience, exp, zakres i powiązanie z wiadomością.
-- Bindingi nie są dynamicznie tworzone na podstawie wiadomości. Mapowanie logical ID → wcześniej zadeklarowany binding. Nie wykonuj dowolnego SQL ani komend Redis otrzymanych od klienta.
-- Queue = at-least-once; idempotencja zmian trwałych, retry ograniczone, DLQ. Nie deklaruj exactly-once. Nie obiecuj doręczenia do zamkniętego WebSocketu.
-- Nie loguj tokenów, sekretów ani pełnych payloadów domyślnie. Włącz strict TS, runtime validation, testy negatywne, lockfile.
+- Keep Core independent of Cloudflare, Node, Redis SDKs and any particular database; platform types and libraries belong only in adapters/integrations. Convenience classes may be exported from integration packages.
+- Use inheritance for the framework's public API; use composition for transport, configuration, cryptography, persistence and runtime. No multiple inheritance or cyclic dependencies.
+- A trusted runtime adapter invokes the controlled dispatcher. Do not expose unprotected subclass business methods through RPC; TypeScript provides no runtime `final` guarantee.
+- Every component has a typed, validated Env and immutable Config; do not store request context or user permissions in a singleton.
+- Modules are optional. A minimal application works without Auth, SecurityService, Redis, a queue, DO, Gateway or separate Egress when public operations and transport are deliberately configured. A module required by an operation must cause a configuration error or denial when missing, never a silent bypass.
+- Auth, adapter and DB path decisions belong to trusted operation configuration, not the client. A message only identifies the operation; it may contain preferences that do not weaken policy.
+- In the full profile, only Auth has direct access to security Redis; RedisGateway has its own restricted access to application namespaces, and D1Gateway mediates database access. In the direct profile, the service itself may hold a D1 binding. Auth does not issue JWTs or hold issuer signing keys.
+- Do not implement cryptographic primitives. Use a reviewed JOSE library / Web Crypto in an adapter. Always verify token type, algorithm, issuer, audience, exp, scope and message binding.
+- Bindings are not created dynamically from messages. Map logical IDs to previously declared bindings. Do not execute arbitrary SQL or Redis commands received from a client.
+- Queues are at-least-once; persistent mutations require idempotency, bounded retries and a DLQ. Do not claim exactly-once. Do not promise delivery to a closed WebSocket.
+- Do not log tokens, secrets or full payloads by default. Enable strict TS, runtime validation, negative tests and a lockfile.
 
-## Kolejność
+## Sequence
 
-Realizuj etapy z docs/03-roadmap.md. Na start: kontrakty, in-memory transport, konfiguracja, test minimalnego przepływu. Następnie adaptery Cloudflare, bezpieczeństwo i pełny mesh. Wprowadzaj małe, testowalne zmiany. Nie generuj kilkudziesięciu Workerów zanim zadziała jeden przepływ.
+Follow the stages in docs/03-roadmap.md. Start with contracts, in-memory transport, configuration and a minimal flow test. Then implement Cloudflare adapters, security and the full mesh. Make small, testable changes. Do not generate dozens of Workers before one flow works.
 
-Jeśli wymaganie jest niejednoznaczne, zapisz decyzję i uzasadnienie w docs/04-decisions.md. Dla kwestii blokujących bezpieczeństwo wybierz fail-closed. Zachowaj rozdział kodu frameworka i przykładów. Na końcu każdego etapu podaj testy wykonane, ograniczenia i następny krok. Nie twierdź, że uruchomiłeś testy, których nie uruchomiłeś.
+If a requirement is ambiguous, record the decision and rationale in docs/04-decisions.md. Choose fail-closed for security blockers. Keep framework code separate from examples. At the end of each stage, report tests run, limitations and the next step. Do not claim to have run tests you did not run.
 
-## Git, przegląd i wydania
+## Git, review and releases
 
-- Każde nowe zadanie rozpoczynaj na branchu z aktualnego `main`: `feature/*`, `fix/*`, `refactor/*`, `docs/*`, `experiment/*` lub `chore/*`.
-- Właściciel zezwolił na automatyczne tworzenie branchy, commity, push i Pull Requesty do `main`. Commituj logiczne jednostki pracy jako Conventional Commits; pushuj również w trakcie większych zadań.
-- `main` zawiera zintegrowany kod przechodzący testy; `release` tylko zatwierdzone stabilne wydania. Po inicjalizacji nie pushuj bezpośrednio do tych branchy, nie merge'uj automatycznie PR-ów i nie stosuj force push ani destrukcyjnych zmian historii.
-- Zachowuj zmiany użytkownika oraz istniejącą historię. Przy konflikcie lub braku uprawnień zachowaj lokalną pracę i opisz konkretną przeszkodę.
-- Przed publikacją sprawdź pliki i publikowaną historię pod kątem sekretów oraz uruchom wymagane sprawdzenia. Nie wypisuj znalezionych wartości sekretów.
-- PR opisuje wynik, decyzje architektoniczne, testy, ograniczenia i następny krok. Nie osłabiaj CI lub walidacji, aby uzyskać zielony wynik.
-- Stosuj SemVer i aktualizuj CHANGELOG.md. `release` i tagi `vX.Y.Z` zmieniaj wyłącznie po osobnym zatwierdzeniu wydania przez właściciela. Początkowa implementacja nie jest produkcyjnie gotowa.
-- Po każdej sesji aktualizuj IMPLEMENTATION_STATUS.md: branch, ostatni istotny commit, działające funkcje, faktycznie wykonane testy, problemy i dokładny następny krok. Nie próbuj umieszczać w commicie jego własnego SHA; wskaż poprzedni istotny commit oraz rolę raportu.
-- Nie uruchamiaj automatycznie deploymentu ani publikacji pakietów. Etap 3 rozpoczynaj dopiero po zakończeniu etapu 2.
+- Start each new task on a branch from current `main`: `feature/*`, `fix/*`, `refactor/*`, `docs/*`, `experiment/*` or `chore/*`.
+- The owner authorizes automatic branch creation, commits, pushes and Pull Requests to `main`. Commit logical units using Conventional Commits; also push progress during larger tasks.
+- `main` contains integrated code that passes tests; `release` contains only approved stable releases. After initialization, do not push directly to these branches, merge PRs automatically, force push or rewrite history destructively.
+- Preserve user changes and existing history. On conflicts or missing permissions, preserve local work and describe the specific obstacle.
+- Before publication, inspect files and the history being published for secrets and run the required checks. Do not print discovered secret values.
+- A PR describes the result, architectural decisions, tests, limitations and next step. Do not weaken CI or validation to obtain a green result.
+- Follow SemVer and update CHANGELOG.md. Change `release` and `vX.Y.Z` tags only after separate release approval from the owner. The initial implementation is not production ready.
+- After every session, update IMPLEMENTATION_STATUS.md with the branch, last meaningful commit, working features, tests actually run, issues and exact next step. Do not try to include a commit's own SHA inside that commit; reference the previous meaningful commit and explain the report's role.
+- Do not start deployment or package publication automatically. Start stage 3 only after stage 2 is complete.
 
-## Kierunek wielojęzykowy
+## Multilanguage direction
 
-Kontrakty protokołu, bezpieczeństwa, konfiguracji i capabilities rozwijaj w `specification/`, odsyłając do istniejących specyfikacji zamiast je kopiować. Zachowaj możliwość przyszłych runtime Java/Quarkus/GraalVM, Python, C#/.NET/Native AOT, adapterów brokerów i baz oraz wdrożeń hybrydowych. Obecnie nie implementuj dodatkowych języków ani wszystkich adapterów. Minimalna aplikacja nadal działa w jednym procesie bez infrastruktury rozproszonej.
+Develop protocol, security, configuration and capability contracts in `specification/`, linking to existing specifications instead of copying them. Preserve the possibility of future Java/Quarkus/GraalVM, Python, C#/.NET/Native AOT runtimes, broker/database adapters and hybrid deployments. Do not implement additional languages or all adapters now. The minimal application must still work in one process without distributed infrastructure.
 
-## Standardy obowiązkowe od 2026-12-04
+## Mandatory standards effective 2026-12-04
 
-- Istotne mechanizmy jako hermetyczne klasy; abstrakcje i Strategy/Adapter/Factory/Builder/Transformer tylko z uzasadnieniem. Proste leaf helpers mogą pozostać funkcjami. Nie powiększaj zbiorczych validation.ts; wydzielaj odpowiedzialne walidatory.
-- Każda istotna klasa/kontrakt/DTO/enum w nazwanym pliku; małe nierozerwalne kontrakty mogą być grupą. Katalogi odpowiedzialności tworzymy wraz z kodem, bez pustych struktur. Indexy tylko re-exports, importy wewnętrzne bezpośrednie.
-- Współdzielone kody/typy/polityki/wersje/limity jako domenowe runtime constants as const z wyprowadzanym typem. Nie wydzielaj mechanicznie każdego literału ani globalnego worka stałych.
-- Wyjątki wyspecjalizowane dziedziczą po FrameworkError. Diagnostyka wewnętrzna i bezpieczne komunikaty na wire są rozdzielone; nie loguj wyjątków z sekretami.
-- Obiektowe modele wiadomości są oddzielone od plain DTO; factory/codec odpowiada za kopertę. Nie osłabiaj parseJson dla instancji klas.
-- Handler dostaje tylko ograniczone deps, nigdy globalny registry/resolver, Env lub bindingi. Zależności i scoped klienci nie są serializowane w envelope.
-- PR #1 i #3 integrować tylko na branchu review; main/release bez automatycznego merge. 08 i09 w zależnych, osobnych przyrostach; Cloudflare wstrzymany.
+- Implement significant mechanisms as encapsulated classes; use abstractions and Strategy/Adapter/Factory/Builder/Transformer only when justified. Simple leaf helpers may remain functions. Do not grow aggregate validation.ts files; extract responsible validators.
+- Put every significant class/contract/DTO/enum in a named file; small inseparable contracts may be grouped. Add responsibility directories with their code, without empty structures. Index files only re-export; internal imports are direct.
+- Represent shared codes/types/policies/versions/limits as domain runtime constants using as const and derived types. Do not mechanically extract every literal or create a global collection of constants.
+- Specialized exceptions extend FrameworkError. Separate internal diagnostics from safe wire messages; do not log exceptions containing secrets.
+- Separate message domain models from plain DTOs; factory/codec owns the envelope. Do not weaken parseJson for class instances.
+- Handlers receive only restricted deps, never a global registry/resolver, Env or bindings. Dependencies and scoped clients are not serialized into the envelope.
+- Integrate PR #1 and #3 only on a review branch; no automatic main/release merge. Implement 08 and 09 in separate dependent increments; Cloudflare is paused.
+- Write project documentation, comments and explanatory text in English. Preserve protocol identifiers and intentional Unicode test data.
 
+## Resume point after implementing 08/09
 
-## Punkt wznowienia po implementacji 08/09
-
-Implementacja zależności, modeli/klientów i transportów Node HTTP/WS jest przygotowana w zależnych PR-ach; aktualne numery i dowody znajdują się w IMPLEMENTATION_STATUS.md. Nie implementuj ponownie tych modułów na starym main. Następny krok to review i decyzja właściciela o integracji, z zachowaniem CI i historii. Po stabilizacji modelu planuj wznowienie etapu 2 na zachowanym branchu Cloudflare; Security i późniejsze etapy nadal respektują bramki roadmapy.
+Dependencies, models/clients and Node HTTP/WS transports are prepared in dependent PRs; IMPLEMENTATION_STATUS.md contains current numbers and evidence. Do not reimplement these modules on stale main. The next step is review and the owner's integration decision, preserving CI and history. After the model stabilizes, plan to resume stage 2 on the preserved Cloudflare branch; Security and later stages remain subject to roadmap gates.
